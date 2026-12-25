@@ -6,9 +6,48 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
+// Use PowerShell's built-in ZIP extraction on Windows.
+function extractZip(file, destination) {
+  if (process.platform === 'win32') {
+    execFileSync('powershell.exe', [
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      'Expand-Archive -LiteralPath $env:AF_ZIP -DestinationPath $env:AF_DEST -Force',
+    ], {
+      env: {
+        ...process.env,
+        AF_ZIP: file,
+        AF_DEST: destination,
+      },
+    });
+  } else {
+    execFileSync('unzip', ['-q', file, '-d', destination]);
+  }
+}
+
+function tarExecutable() {
+  if (process.platform === 'win32') {
+    return path.join(
+      process.env.SystemRoot ?? process.env.WINDIR ?? 'C:\\Windows',
+      'System32',
+      'tar.exe'
+    );
+  }
+
+  return 'tar';
+}
+
+function listTar(file) {
+  return execFileSync(
+    tarExecutable(),
+    ['-tzf', file],
+    { encoding: 'utf8' }
+  );
+}
+
 test(
   'the Pages download runs from a folder with spaces and includes editable source without private files',
-  { skip: process.platform === 'win32' },
   async (t) => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'local edition '));
     t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -40,13 +79,26 @@ test(
       fs.writeFileSync(path.join(root, file), file);
     fs.writeFileSync(path.join(root, 'src/.env.local'), 'excluded');
     fs.writeFileSync(path.join(root, 'src/private.key'), 'excluded');
-    fs.symlinkSync(path.join(root, '.env'), path.join(root, 'src/pointer.js'));
+    try {
+      fs.symlinkSync(
+        path.join(root, '.env'),
+        path.join(root, 'src/pointer.js')
+      );
+    } catch (error) {
+      // Windows symlink creation may require Developer Mode or elevation.
+      if (
+        process.platform !== 'win32' ||
+        !['EPERM', 'EACCES'].includes(error.code)
+      ) {
+        throw error;
+      }
+    }
 
     execFileSync(process.execPath, [path.resolve('scripts/package-local.mjs')], { cwd: root });
     assert.equal(fs.readFileSync(path.join(root, 'pages/index.html'), 'utf8'), 'online only');
     const zip = path.join(root, 'pages/AnimationFarm-local.zip');
     const extracted = path.join(root, 'test download');
-    execFileSync('unzip', ['-q', zip, '-d', extracted]);
+    extractZip(zip, extracted);
     assert.deepEqual(fs.readdirSync(extracted), ['AnimationFarm']);
     const app = path.join(extracted, 'AnimationFarm');
     assert.deepEqual(fs.readdirSync(app).sort(), [
@@ -90,14 +142,44 @@ test(
       fs.readdirSync(path.join(app, 'local')),
       fs.readdirSync('local').filter((name) => !name.startsWith('.')),
     );
-    const packed = execFileSync('tar', ['-tzf', path.join(root, 'pages/AnimationFarm-local.tar.gz')], {
-      encoding: 'utf8',
-    });
+    const packed = listTar(
+      path.join(root, 'pages/AnimationFarm-local.tar.gz')
+    ).replaceAll('\\', '/');
+
     assert.match(packed, /^AnimationFarm\/local\/setup\.mjs$/m);
     assert.match(fs.readFileSync(path.join(app, 'README.txt'), 'utf8'), /Node.js 22\.12/);
-    fs.accessSync(path.join(app, 'Start Mac.command'), fs.constants.X_OK);
-    const server = spawn(path.join(app, 'Start Linux.sh'), {
-      cwd: extracted,
+    // Verify that both Unix launchers retain their shell scripts.
+    for (const name of ['Start Mac.command', 'Start Linux.sh']) {
+      assert.ok(
+        fs.readFileSync(path.join(app, name), 'utf8')
+          .startsWith('#!/bin/sh')
+      );
+
+      if (process.platform !== 'win32') {
+        fs.accessSync(
+          path.join(app, name),
+          fs.constants.X_OK
+        );
+      }
+    }
+
+    // Check the Windows launcher too.
+    assert.match(
+      fs.readFileSync(path.join(app, 'Start Windows.cmd'), 'utf8'),
+      /node local/
+    );
+
+    // Run the local server directly with Node on Windows.
+    const command = process.platform === 'win32'
+      ? process.execPath
+      : path.join(app, 'Start Linux.sh');
+
+    const args = process.platform === 'win32'
+      ? ['local/server.mjs']
+      : [];
+
+    const server = spawn(command, args, {
+      cwd: app,
       env: { ...process.env, NO_OPEN: '1', PORT: '0' },
     });
     try {

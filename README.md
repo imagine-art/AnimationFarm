@@ -162,7 +162,7 @@ npm run local
 
 On Windows, run `npm ci --ignore-scripts` instead of `npm ci`. One package has an install step that Windows can't run, and the app doesn't need it.
 
-To edit the app, run `npm run dev` and open the local address Vite prints. Run `npm test` for the logic and packaging checks. On Linux or macOS, install the `zip` and `unzip` commands for packaging and tests.
+To edit the app, run `npm run dev` and open the local address Vite prints. Run `npm test` for the logic and packaging checks. The desktop ZIP is generated with Node.js, so no external `zip` command is needed. Windows uses PowerShell and its built-in `tar.exe`; macOS and Linux use `unzip` and `tar` for the packaging checks.
 
 ```sh
 PW_CHANNEL=chrome npm run test:browser

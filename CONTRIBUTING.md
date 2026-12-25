@@ -46,7 +46,7 @@ Real creators are in [factory/creators.json](factory/creators.json), with the da
 
 ### Check the frames
 
-The browser tests need Chrome and the `zip` command for the desktop download. If Chrome is missing, install it with `npx playwright install chrome`. These examples use a POSIX shell.
+The browser tests need Chrome. The desktop ZIP is generated with Node.js, so no external `zip` command is needed. Packaging tests use PowerShell and Windows `tar.exe` on Windows, and `unzip` and `tar` on macOS or Linux. If Chrome is missing, install it with `npx playwright install chrome`. These examples use a POSIX shell.
 
 ```sh
 export PW_CHANNEL=chrome

@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { zip } from '../factory/publish/zip.js';
 
 const readme = `AnimationFarm
 
@@ -111,6 +112,48 @@ function copySource(app) {
   for (const input of inputs) fs.cpSync(input, path.join(source, input), { recursive: true, filter });
 }
 
+// Walk the staged app in a stable order.
+// ZIP paths always use forward slashes, on every operating system.
+function archiveFiles(directory, root = directory) {
+  return fs.readdirSync(directory, { withFileTypes: true })
+    .sort((a, b) =>
+      a.name < b.name ? -1 : a.name > b.name ? 1 : 0
+    )
+    .flatMap((entry) => {
+      const file = path.join(directory, entry.name);
+
+      if (entry.isSymbolicLink()) {
+        throw new Error('Cannot package a symbolic link: ' + file);
+      }
+
+      if (entry.isDirectory()) {
+        return archiveFiles(file, root);
+      }
+
+      if (!entry.isFile()) {
+        throw new Error('Cannot package a non-file entry: ' + file);
+      }
+
+      const relative = path.relative(root, file)
+        .split(path.sep)
+        .join('/');
+
+      const executable =
+        relative === 'AnimationFarm/Start Mac.command' ||
+        relative === 'AnimationFarm/Start Linux.sh';
+
+      const permissions = executable
+        ? 0o755
+        : fs.statSync(file).mode & 0o777;
+
+      return [{
+        path: relative,
+        data: fs.readFileSync(file),
+        mode: 0o100000 | permissions,
+      }];
+    });
+}
+
 // Stage only files meant for distribution. A fresh archive drops stale assets after a rebuild.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'arf-'));
 try {
@@ -125,9 +168,31 @@ try {
     fs.writeFileSync(path.join(app, name), unix, { mode: 0o755 });
   }
   const file = 'AnimationFarm-local.zip';
-  execFileSync('zip', ['-qr', file, 'AnimationFarm'], { cwd: tmp });
+  // Generate the desktop ZIP with Node.js. No system zip executable required.
+  fs.writeFileSync(
+    path.join(tmp, file),
+    zip(archiveFiles(app, tmp))
+  );
+
   fs.copyFileSync(path.join(tmp, file), path.join('pages', file));
-  execFileSync('tar', ['-czf', path.resolve('pages/AnimationFarm-local.tar.gz'), '-C', tmp, 'AnimationFarm']);
+
+  // Windows includes tar.exe. Use its absolute path instead of Git Bash's
+  // tar, which can mishandle Windows drive-letter paths.
+  const tar = process.platform === 'win32'
+    ? path.join(
+        process.env.SystemRoot ?? process.env.WINDIR ?? 'C:\\Windows',
+        'System32',
+        'tar.exe'
+      )
+    : 'tar';
+
+  execFileSync(tar, [
+    '-czf',
+    path.resolve('pages/AnimationFarm-local.tar.gz'),
+    '-C',
+    tmp,
+    'AnimationFarm',
+  ]);
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
