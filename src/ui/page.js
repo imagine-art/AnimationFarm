@@ -78,6 +78,7 @@ export function face(button, text, sign) {
 }
 
 // Opens a dialog that closes with its Close button, with Escape, or with a click beside it.
+// While it has data-held, a click beside it does nothing.
 export function openDialog(dialog) {
   if (!dialog.dataset.ready) {
     dialog.dataset.ready = 'yes';
@@ -85,7 +86,7 @@ export function openDialog(dialog) {
     dialog.addEventListener('pointerdown', (e) => {
       const { left, right, top, bottom } = dialog.getBoundingClientRect();
       const inside = e.clientX >= left && e.clientX <= right && e.clientY >= top && e.clientY <= bottom;
-      if (e.target === dialog && !inside) dialog.close();
+      if (e.target === dialog && !inside && !('held' in dialog.dataset)) dialog.close();
     });
   }
   dialog.showModal();

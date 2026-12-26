@@ -1,4 +1,5 @@
 import { microphone, recordingLimit } from '../conductor.js';
+import { keepAwake } from './awake.js';
 import { $, openDialog } from './page.js';
 
 const stamp = (seconds) => Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
@@ -16,7 +17,7 @@ export function startNarration({ script, beforeOpen, keep }) {
   const use = $('#keep-take');
   const canvas = $('canvas', dialog);
   const pen = canvas.getContext('2d');
-  let session, player, take;
+  let session, player, take, letSleep;
   let paused = false;
 
   function meter(seconds, peak) {
@@ -30,7 +31,17 @@ export function startNarration({ script, beforeOpen, keep }) {
     pen.fillRect(width - 6, (height - size) / 2, 4, size);
   }
 
+  // A phone that goes to sleep while somebody is reading pauses the take.
+  function stayAwake(on) {
+    if (on) letSleep ??= keepAwake();
+    else {
+      letSleep?.();
+      letSleep = null;
+    }
+  }
   function show(state, message) {
+    stayAwake(state === 'recording');
+    dialog.toggleAttribute('data-held', state !== 'idle'); // a stray tap would throw the take away
     begin.hidden = state !== 'idle' && state !== 'review';
     begin.textContent = take ? 'Record again' : 'Start recording';
     pause.hidden = end.hidden = state !== 'recording';
@@ -45,6 +56,7 @@ export function startNarration({ script, beforeOpen, keep }) {
   }
   function reset() {
     stopListening();
+    stayAwake(false);
     session?.close();
     session = take = null;
     paused = false;
