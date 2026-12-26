@@ -128,7 +128,9 @@ The first time you press **Create video** with a built-in voice, your browser ge
 
 All three voices share the model. The browser can reuse it in the same profile on the same site. Switching between the web and desktop apps, clearing site data or running low on storage can mean another download. [More on voice speed and caching](docs/speed.md#built-in-voices).
 
-For a recording, choose **Use my own audio** and select an MP3, WAV or M4A up to 50 MB and three minutes long. The editor estimates caption timing from pauses and word lengths. Read the script as written and pause briefly between sentences.
+To read your script aloud, open **Voice and music → Record narration**. Press **Start recording** and allow microphone access. You can pause, resume and listen back before choosing **Use recording**. Closing the window discards the take and keeps your previous voice. Recording stops after three minutes of audio. The take stays on this device and is lost if you reload the page.
+
+Recording needs a supported browser on HTTPS or localhost. If you already have a recording or can't use the microphone, choose **Use my own audio** and select an MP3, WAV or M4A up to 50 MB and three minutes long. Either way, the editor estimates caption timing from pauses and word lengths. Read the script as written and pause briefly between sentences.
 
 To show your own photo or logo, make the video, open **Edit**, press **Change** or **Add a picture** in a scene and choose **Use your own picture**. JPG, PNG, WebP and SVG files up to 25 MB work in every look. The empty edges of a logo are cut off, and a border keeps it apart from the background. The picture is gone when you load the page again.
 

@@ -2,6 +2,7 @@
 import * as reel from '../conductor.js';
 import { $, PAGES, copy, element, openDialog, screen } from './page.js';
 import { wordsFor } from './words.js';
+import { startNarration } from './narration.js';
 
 const COMMAND = 'node local/server.mjs';
 const DEMO = location.protocol === 'file:'; // the one-file demo from vite.demo.config.js
@@ -9,7 +10,7 @@ const DEMO = location.protocol === 'file:'; // the one-file demo from vite.demo.
 const OWN = 'own';
 const short = (name) => (name.length > 34 ? `${name.slice(0, 20)}…${name.slice(-12)}` : name);
 
-export function startVoice({ script, onChange }) {
+export function startVoice({ script, onChange, stopMusic }) {
   const menu = $('#voice');
   const note = $('#voicenote');
   const dialog = $('#voices');
@@ -62,6 +63,7 @@ export function startVoice({ script, onChange }) {
   function explain() {
     const voice = chosen();
     preview.hidden = voice?.kind !== 'builtin' || opened !== true;
+    $('#record-voice').disabled = opened !== true;
     $('#otherfile').hidden = voice?.kind !== OWN;
     if (opened !== true) note.textContent = 'Opening your file';
     else if (problem) note.textContent = problem;
@@ -97,6 +99,21 @@ export function startVoice({ script, onChange }) {
   });
 
   // ---------- the person's own audio ----------
+  // The single-file demo has no external audio worklet.
+  if (!DEMO) {
+    startNarration({
+      script,
+      beforeOpen() {
+        stopSample();
+        stopMusic();
+      },
+      keep(audio) {
+        touched = true;
+        choices.set(OWN, { kind: OWN, audio, name: 'your recording' });
+        use(OWN);
+      },
+    });
+  }
   function choose() {
     try {
       picker.showPicker();

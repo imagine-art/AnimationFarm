@@ -28,8 +28,8 @@ const box = startBox({
   onChange: () => (voice.explain(), ask?.refresh()),
   audio: () => voice.chosen?.audio,
 });
-const voice = startVoice({ script: () => box.script, onChange: box.refresh });
 const music = startMusic({ look: () => box.look ?? LOOKS[0].id });
+const voice = startVoice({ script: () => box.script, onChange: box.refresh, stopMusic: music.stop });
 const writer = startWriter({ box, voice, music, onReady: create }); // before anything waits, because it empties the address bar after OpenRouter
 const video = startAiVideo({ box, style: () => style, onReady: create });
 const result = startResult({ box, voice, video, music, captions: startCaptions(), writer });

@@ -5,7 +5,7 @@
 
 const RATE = 48000;
 const BIGGEST = 50 * 1024 * 1024; // bytes
-const LONGEST = 180; // seconds
+export const LONGEST = 180; // seconds
 const LOUD = 0.2; // about -14 dBFS, as loud as the built-in voice speaks
 const MOST = 30; // times louder. More would only lift the noise of an empty room
 
