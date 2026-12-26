@@ -4,6 +4,8 @@ Use v0.4.2 or newer for these checks. Try the web build in Safari on an iPhone a
 
 Open a new tab. Rotate the phone or resize the window. Nothing should scroll sideways.
 
+On a phone, open **Export** and scroll down. As soon as the reel has left the screen, a small one should appear in the left corner below the search bar. It should not cover a switch. Turn **Show captions in the video** off and on. The small reel should change at once, and pressing it should pause and play. Scroll back up. The reel should return to its place without a jump.
+
 ## Make a video
 
 1. On the homepage, press a creator's card. A window should open on the same page, with the real profile and the best videos. Play one. Close the window and check that you are where you were. **See profile** should be the only way to Instagram.

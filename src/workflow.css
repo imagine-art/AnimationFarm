@@ -88,6 +88,9 @@ body[data-state='done'] #steps {
     margin-bottom: 10px;
   }
 }
+#hide-preview {
+  display: none;
+}
 @media (max-width: 820px) {
   #steps {
     margin-bottom: 13px;
@@ -96,6 +99,44 @@ body[data-state='done'] #steps {
     margin-top: 20px;
     padding: 22px;
     width: 100%;
+  }
+  /* The reel itself, not a copy of it. A press still pauses it. It is on the left because the switches are on the right. */
+  body.reel-away[data-state='done'][data-current='export'] #pause {
+    position: fixed;
+    z-index: 10;
+    top: 68px;
+    left: 14px;
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+  }
+  body.reel-away[data-state='done'][data-current='export'] #hide-preview {
+    position: fixed;
+    z-index: 11;
+    top: 60px;
+    left: calc(var(--small-reel) * 9 / 16 - 10px);
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--bg);
+    color: inherit;
+    font-size: 22px;
+  }
+  body.reel-away[data-state='done'][data-current='export'] .reelwrap {
+    height: var(--place);
+  }
+  body.reel-away[data-state='done'][data-current='export'] #reel {
+    height: var(--small-reel);
+    border-radius: 14px;
+    animation: none;
+  }
+  /* Whatever gets the focus stops below it. */
+  html:has(body.reel-away[data-state='done'][data-current='export']) {
+    --small-reel: clamp(160px, 27vh, 240px);
+    scroll-padding-top: calc(var(--small-reel) + 80px);
   }
 }
 

@@ -1,5 +1,6 @@
 // The three things to do with a finished video: watch it, edit it and export it.
 import { $, screen } from './page.js';
+import { startSmallReel } from './small-reel.js';
 import { startSteps } from './steps.js';
 
 export function startGuide() {
@@ -42,4 +43,5 @@ export function startGuide() {
     mark('watch');
   });
   mark('watch');
+  startSmallReel();
 }

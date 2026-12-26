@@ -104,6 +104,8 @@ For a video you can caption in another editor, switch off **Show captions in the
 
 **Voice only** saves a 48 kHz WAV with the pauses from your video. It leaves out the music and sound effects. The button appears when a voice or recording is ready.
 
+On a phone, the reel stays in a corner of the screen while you scroll through the choices in **Export**. Press it to pause or play. Press × to see what is underneath.
+
 ## Seven looks
 
 These are smaller MP4 copies of reels we made with the built-in voices. [Get the exact scripts and fact sources](docs/reels/README.md) to make your own versions.
