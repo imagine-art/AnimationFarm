@@ -6,9 +6,10 @@ const button = (page, name) => page.getByRole('button', { name, exact: true });
 async function open(page, script = 'Coffee has a fake key. It jams the lock.', look = 'Stickman') {
   await page.goto(board());
   await page.waitForFunction(() => window.ready);
+  // The look comes first: the board opens on a 3D one, which hides its options on a computer without 3D.
+  await choose(page, look);
   await useVoice(page, '');
   if (script) await idea(page).fill(script);
-  await choose(page, look);
 }
 async function make(page) {
   await button(page, 'Create video').click();

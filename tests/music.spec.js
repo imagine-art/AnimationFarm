@@ -57,7 +57,8 @@ test('The sample stops on toggle, changing music or leaving the step', async ({ 
   await page.evaluate(async () => {
     document.body.insertAdjacentHTML(
       'beforeend',
-      '<select id="music"><option>auto</option><option>none</option></select><button id="sample"></button>',
+      '<select id="music"><option>auto</option><option>none</option></select><button id="sample"></button>' +
+        '<span id="musicnote"></span><button id="othertrack"></button><input id="musicfile" type="file">',
     );
     // A real buffer source with no connection to the speakers.
     window.AudioContext = class extends OfflineAudioContext {

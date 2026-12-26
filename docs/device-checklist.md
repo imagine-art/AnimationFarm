@@ -4,6 +4,8 @@ Use v0.4.2 or newer for these checks. Try the web build in Safari on an iPhone a
 
 Open a new tab. Rotate the phone or resize the window. Nothing should scroll sideways.
 
+On a phone, open **Export** and scroll down. As soon as the reel has left the screen, a small one should appear in the left corner below the search bar. It should not cover a switch. Turn **Show captions in the video** off and on. The small reel should change at once, and pressing it should pause and play. Scroll back up. The reel should return to its place without a jump.
+
 ## Make a video
 
 1. On the homepage, press a creator's card. A window should open on the same page, with the real profile and the best videos. Play one. Close the window and check that you are where you were. **See profile** should be the only way to Instagram.
@@ -29,6 +31,7 @@ Open a new tab. Rotate the phone or resize the window. Nothing should scroll sid
 
 - Choose **Use my own audio** and select a short recording of yourself reading the script. Pick **No music**. The captions should follow pauses. The saved video should keep your recording and scene effects without a backing track.
 - If **Share** appears after saving, press it and cancel. You should return to the same reel without an error. Choose **Copy a link to this reel** and open it in a new tab. Check the words, look and picture changes. Press **Make your own** and verify that **No music** remains selected and the recording is absent.
+- Under **Music**, choose **Use my own music** and select a song. **Play sample** should play it. Make a reel with a voice: the song should stay behind the voice and fade out at the end. Try a loop that is shorter than the reel. The saved video should sound the same. A copied link should use **Match the style**.
 - On Wi-Fi, make a short English reel with Bella and Calm. Expect about 86 MB for compatible WebGPU or 178 MB for the CPU. A graphics failure can trigger both downloads. The reel should play with music while you wait, then restart with narration. Wait for **Save video** to replace **Save without the voice** and check the exported narration.
 - Copy a link to the narrated reel and open it in a fresh tab. Check that it keeps Calm and omits Bella. Choose **Make your own** and select Bella again on the same site in the same browser profile. If the browser kept the model, the voice menu should say so. See [voice caching](speed.md#built-in-voices) for storage limits.
 

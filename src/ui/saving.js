@@ -16,7 +16,7 @@ export function startSaving({ what, waiting, say, onStart, onEnd, narrator }) {
 
   function describe() {
     if (job || document.body.dataset.state !== 'done') return;
-    const { board, clips, endLine } = what();
+    const { board, clips, track, endLine } = what();
     const time = timeLabel(Math.round(board.duration));
     const count = board.scenes.length;
     $('#export-time').textContent = `${time} · ${count} ${count === 1 ? 'scene' : 'scenes'}`;
@@ -27,7 +27,7 @@ export function startSaving({ what, waiting, say, onStart, onEnd, narrator }) {
         : narrator()
           ? 'Unavailable. This file will have no narration.'
           : 'None';
-    $('#export-music').textContent = $('#music').selectedOptions[0].textContent;
+    $('#export-music').textContent = track?.name ?? $('#music').selectedOptions[0].textContent;
     $('#export-credit').textContent = endLine ? 'On' : 'Off';
     files.describe(clips, waiting());
   }

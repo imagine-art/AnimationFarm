@@ -30,9 +30,10 @@ import {
 } from './modules/plan/index.js';
 import { isIdea, route } from './modules/route/index.js';
 import { fromLink, toLink } from './modules/share/index.js';
-import { makeMusic, mix } from './modules/sound/index.js';
+import { makeMusic, mix, openOwnMusic as openMusic } from './modules/sound/index.js';
 import { timeLines, trimToLimit } from './modules/timing/index.js';
-import { alignOwnAudio, canRead, canSpeak, openOwnAudio, speak, voices } from './modules/voice/index.js';
+import { alignOwnAudio, canRead, canSpeak, openOwnAudio, speak, statedLength, voices } from './modules/voice/index.js';
+export { microphone, recordingLimit } from './modules/voice/microphone.js';
 import {
   browserAi,
   computerAi,
@@ -157,6 +158,7 @@ const draftTools = {
 };
 
 export function makeLink({ script, look, board, mood, captions, start }) {
+  if (mood === 'own') mood = 'auto'; // their own track stays on their device
   return toLink({
     script: script.slice(0, LONGEST_IN_LINK),
     look,
@@ -266,19 +268,23 @@ const effectsOf = (board, look) =>
         ...s.props.map((p, n) => ({ at: s.start + (p.start ?? 0.25 + n * 0.35), kind: ENTER[p.motion] ?? 'pop' })),
       ]);
 
-export const musicSample = (look, mood) => makeMusic({ seconds: 6, look, mood });
+// File => the person's own music, which the functions below take as `track`. It goes with the mood 'own'.
+export const openOwnMusic = async (file) => openMusic({ file, stated: await statedLength(file) });
+export const musicSample = (look, mood, track) => makeMusic({ seconds: 6, look, mood, track });
 
-export async function soundtrack(board, look, clips = [], mood = 'auto') {
-  const music = await makeMusic({ seconds: board.duration, look, mood });
+export async function soundtrack(board, look, clips = [], mood = 'auto', track) {
+  const music = await makeMusic({ seconds: board.duration, look, mood, track });
   const voice = clips.map((clip, i) => ({ at: board.scenes[i].speakAt, audio: clip.audio }));
   return mix({ seconds: board.duration, music, voice, effects: effectsOf(board, look) });
 }
 
+export const soundOf = ({ board, look, clips, mood, track }) => soundtrack(board, look, clips, mood, track?.audio);
+
 // Answers { blob, name }. The name comes from the first words, with plain letters only.
-export async function saveReel({ board, look, clips, mood, film, endLine, captions, onProgress, signal }) {
+export async function saveReel({ board, look, clips, mood, track, film, endLine, captions, onProgress, signal }) {
   const [{ saveVideo }, audio] = await Promise.all([
     import('./modules/save/index.js'),
-    soundtrack(board, look, clips, mood),
+    soundOf({ board, look, clips, mood, track }),
     film ? null : prepare(board, [look]),
   ]);
   signal?.throwIfAborted();

@@ -38,6 +38,7 @@
             <button id="pause" type="button" aria-label="Pause the reel">
               <canvas id="reel" width="1080" height="1920"></canvas>
             </button>
+            <button id="hide-preview" type="button" aria-label="Hide small preview">×</button>
           </div>
           <div class="holder">
             <div class="box">
@@ -79,6 +80,7 @@
                           <option value="own">Use my own audio</option></select
                         ><input id="ownfile" type="file" accept="audio/*" aria-label="Choose your audio" hidden />
                         <p id="voiceline">
+                          <button class="link" id="record-voice" type="button" hidden>Record narration</button>
                           <button class="link" id="hear-voice" type="button" hidden>Preview voice</button>
                           <span id="voicenote" role="status"></span>
                           <button class="link" id="otherfile" type="button" hidden>Choose another file</button>
@@ -95,8 +97,13 @@
                           <option value="calm">Calm</option>
                           <option value="quest">Quest</option>
                           <option value="none">No music</option>
-                        </select>
+                          <option value="own">Use my own music</option></select
+                        ><input id="musicfile" type="file" accept="audio/*" aria-label="Choose your music" hidden />
                         <button class="link" id="sample" type="button">Play sample</button>
+                        <p id="musicline">
+                          <span id="musicnote" role="status"></span>
+                          <button class="link" id="othertrack" type="button" hidden>Choose another file</button>
+                        </p>
                       </div>
                     </div>
                     <p id="connected" hidden>
@@ -237,6 +244,23 @@
       <a href="./THIRD-PARTY-NOTICES.txt">Licenses</a>
     </footer>
     <p id="heard" role="status" class="offscreen"></p>
+    <dialog id="record-dialog" aria-labelledby="narration-title">
+      <button class="close" type="button">Close</button>
+      <h2 id="narration-title">Record narration</h2>
+      <p id="read-along" dir="auto" tabindex="0"></p>
+      <div class="record-meter">
+        <canvas width="480" height="64" aria-hidden="true"></canvas>
+        <span id="elapsed">0:00 / 3:00</span>
+      </div>
+      <p role="status" id="mic-note"></p>
+      <div class="choices">
+        <button class="mid" id="begin-take" type="button">Start recording</button>
+        <button class="mid quiet" id="pause-take" type="button" hidden>Pause</button>
+        <button class="mid" id="end-take" type="button" hidden>Stop recording</button>
+        <button class="mid quiet" id="listen-take" type="button" hidden>Listen</button>
+        <button class="mid" id="keep-take" type="button" hidden>Use recording</button>
+      </div>
+    </dialog>
     <dialog id="studio" aria-labelledby="studiotitle">
       <button class="close" type="button">Close</button>
       <h2 id="studiotitle">This style is made with AI video</h2>

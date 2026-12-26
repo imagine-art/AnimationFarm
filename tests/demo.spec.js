@@ -25,6 +25,7 @@ test('the demo is one file, and it makes a reel in 3D without asking for anythin
   const address = pathToFileURL(path.join(folder, 'index.html')).href;
   await page.goto(address);
   await page.waitForFunction(() => window.ready);
+  await expect(page.locator('#record-voice')).toHaveJSProperty('hidden', true);
   await expect(page.locator('#voicenote')).toHaveText(
     'The voice works in the full app. This demo file has music only.',
   );

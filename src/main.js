@@ -28,8 +28,8 @@ const box = startBox({
   onChange: () => (voice.explain(), ask?.refresh()),
   audio: () => voice.chosen?.audio,
 });
-const voice = startVoice({ script: () => box.script, onChange: box.refresh });
 const music = startMusic({ look: () => box.look ?? LOOKS[0].id });
+const voice = startVoice({ script: () => box.script, onChange: box.refresh, stopMusic: music.stop });
 const writer = startWriter({ box, voice, music, onReady: create }); // before anything waits, because it empties the address bar after OpenRouter
 const video = startAiVideo({ box, style: () => style, onReady: create });
 const captions = startCaptions();
@@ -45,6 +45,7 @@ startDesktop({ box, source });
 async function create() {
   music.stop();
   voice.stopSample();
+  if (!(await music.opened)) return; // the note under the menu says what is wrong with the file
   const plan = await ask.plan();
   if (!plan) return;
   if (!plan.here) return openDialog(document.querySelector('#desktop'));

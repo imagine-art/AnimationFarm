@@ -1,7 +1,8 @@
 // Removes what AI chats add around a script: headings, bullets, labels, code fences, emoji and stage directions.
 const LONGEST = 4000;
+// A joiner goes only with the emoji that it joins. Words in Hindi, Sinhala and other scripts need theirs.
 const EMOJI =
-  /[\d#*]\uFE0F?\u20E3|[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\u200D\uFE0F\u20E3]/gu;
+  /[\d#*]\uFE0F?\u20E3|\u200D(?=\p{Extended_Pictographic})|[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\uFE0F\u20E3]/gu;
 const LABEL =
   /^(narrator|voice ?over|vo|host|speaker|hook|intro|outro|ending|scene \d+|line \d+)\s*(\([^)]*\))?\s*:\s*/i;
 

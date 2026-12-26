@@ -6,12 +6,13 @@
 //           Fails with the code VOICE_FAILED or VOICEBOX_CLOSED
 // canRead   In: { text, voice }   Out: false when the voice does not know the language
 // openOwnAudio, alignOwnAudio   the person's own recording instead of a voice. See own-audio.js
+// statedLength   In: File   Out: how many seconds an audio file says it lasts, or 0. It does not open the whole file
 // It does not know what a scene is, or where the sound goes.
 import { speakLocal, voicesLocal } from './local.js';
 import { isKnownSilent } from './silent-chip.js';
 import { trim } from './trim.js';
 export { canRead } from './can-read.js';
-export { alignOwnAudio, openOwnAudio } from './own-audio.js';
+export { alignOwnAudio, openOwnAudio, statedLength } from './own-audio.js';
 
 const BUILTIN = [
   { kind: 'builtin', id: 'af_bella', name: 'Bella' },
