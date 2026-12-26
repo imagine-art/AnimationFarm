@@ -24,7 +24,7 @@ cd engine && npm install && cd ..
 pip install -r tools/requirements.txt
 ```
 
-Kokoro is an open voice model. It loads about 330 MB the first time and then runs on your computer. It also brings PyTorch: about 70 MB on a Mac, 220 MB on Windows and more than 800 MB on Linux, where it includes the parts for NVIDIA cards. On Linux without such a card, run `pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu` first. You can leave it out and run `pip install numpy pillow` instead: the scripts then use the voice of your system, or [your own voice](#your-own-voice).
+Kokoro is an open voice model. It loads about 330 MB the first time and then runs on your computer. PyTorch is a separate download. On Linux without an NVIDIA card, run `pip install torch==2.13.0 --index-url https://download.pytorch.org/whl/cpu` before installing the requirements. You can leave it out and run `pip install numpy pillow` instead: the scripts then use the voice of your system, or [your own voice](#your-own-voice).
 
 On Windows, write `python` where you see `python3`.
 

@@ -40,6 +40,8 @@ irm https://imagine-art.github.io/AnimationFarm/install.ps1 | iex
 
 It installs the app, starts it and opens it in your browser. It puts a shortcut on your desktop, and pins it to the Dock on a Mac and to the dash on Ubuntu. Windows lets only you pin an app: right-click the shortcut and choose **Pin to taskbar**. Then it downloads the free writer, 3.4 GB, so that an idea is enough on your computer alone.
 
+If the app opens on a port other than 4321, choose the number after `localhost:` in the website’s [setup dialog](docs/setup-1280.png) before you open your video there. [See the narrow layout](docs/setup-390.png).
+
 Run the same command again to update. If you used the default installer for v0.4.0 or v0.4.1, the upgrade moves the app into the AnimationFarm folder and keeps your downloaded writer.
 
 To uninstall on macOS or Linux, run the following command.

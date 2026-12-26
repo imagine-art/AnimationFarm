@@ -1,4 +1,5 @@
 import { microphone, recordingLimit } from '../conductor.js';
+import { keepAwake } from './awake.js';
 import { $, openDialog } from './page.js';
 
 const stamp = (seconds) => Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
@@ -16,7 +17,7 @@ export function startNarration({ script, beforeOpen, keep }) {
   const use = $('#keep-take');
   const canvas = $('canvas', dialog);
   const pen = canvas.getContext('2d');
-  let session, player, take;
+  let session, player, take, release;
   let paused = false;
 
   function meter(seconds, peak) {
@@ -31,6 +32,8 @@ export function startNarration({ script, beforeOpen, keep }) {
   }
 
   function show(state, message) {
+    if (state === 'recording' && !paused) release ??= keepAwake();
+    else releaseScreen();
     begin.hidden = state !== 'idle' && state !== 'review';
     begin.textContent = take ? 'Record again' : 'Start recording';
     pause.hidden = end.hidden = state !== 'recording';
@@ -38,12 +41,17 @@ export function startNarration({ script, beforeOpen, keep }) {
     listen.hidden = use.hidden = state !== 'review';
     note.textContent = message;
   }
+  function releaseScreen() {
+    release?.();
+    release = null;
+  }
   function stopListening() {
     player?.close().catch(() => {});
     player = null;
     listen.textContent = 'Listen';
   }
   function reset() {
+    releaseScreen();
     stopListening();
     session?.close();
     session = take = null;
@@ -56,7 +64,7 @@ export function startNarration({ script, beforeOpen, keep }) {
     reset();
     read.textContent = script() || 'You can add your script in the editor after recording.';
     show('idle', 'Your audio stays on this device. Pause briefly between sentences to help time the captions.');
-    openDialog(dialog);
+    openDialog(dialog, () => !session && !take);
     read.scrollTop = 0;
     pen.fillStyle = getComputedStyle(canvas).color;
     begin.focus();

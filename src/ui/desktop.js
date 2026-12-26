@@ -1,9 +1,8 @@
 // "Set it up on my computer": the way from the website to the same video in the app on somebody's own computer.
 import * as reel from '../conductor.js';
-import { $, PAGES, copy, element } from './page.js';
+import { $, PAGES, copy, element, openDialog } from './page.js';
 import { boardOf } from './tiles.js';
 
-const APP = 'http://localhost:4321/'; // where local/server.mjs starts
 const DOES = 'It installs the app, starts it, opens it and puts a shortcut on your desktop';
 const THEN = 'Then it downloads the free writer, 3.4 GB. Nothing needs your password.';
 const at = (file) => new URL(file, location.origin + location.pathname).href;
@@ -34,7 +33,7 @@ function systemHere() {
   return /linux/i.test(name) && !/android/i.test(navigator.userAgent) ? 'linux' : 'mac';
 }
 
-export function startDesktop({ box, source }) {
+export function startDesktop({ box, source, music, voice }) {
   if (!PAGES) return;
   const button = $('#copyall');
   function show(id) {
@@ -57,10 +56,20 @@ export function startDesktop({ box, source }) {
     button.textContent = (await copy($('#command').textContent)) ? 'Copied' : 'Select the command and copy it';
   });
   // The words travel in the part of the address after #, which a browser sends to nobody.
-  $('#open-there').addEventListener('click', async (e) => {
-    e.preventDefault();
+  const link = $('#open-there');
+  const port = $('#app-port');
+  // Match the range in local/server.mjs without probing other programs on the computer.
+  for (let n = 4321; n <= 4330; n++) port.add(new Option(String(n), String(n)));
+  port.addEventListener('change', () => (link.port = port.value));
+  return async function openDesktop(mode) {
     const { script, look } = box;
-    const words = script ? await reel.startLink({ script, look }) : '';
-    open(new URL(boardOf(source.shown) + words, APP), '_blank', 'noopener');
-  });
+    const target = new URL(boardOf(source.shown), link.origin);
+    target.searchParams.set('mode', mode);
+    const picked = voice.picked;
+    if (picked === '' || picked?.startsWith('builtin/')) target.searchParams.set('voice', picked);
+    target.port = port.value;
+    target.hash = await reel.startLink({ script, look, mood: music.mood });
+    link.href = target.href;
+    openDialog($('#desktop'));
+  };
 }

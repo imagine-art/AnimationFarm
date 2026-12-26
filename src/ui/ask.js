@@ -28,12 +28,12 @@ const DOES = { write: 'write the script', clip: 'make every scene', draw: 'make 
 
 const list = (parts) => (parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts.join());
 
-export function startAsk({ box, voice, music, writer }) {
+export function startAsk({ box, voice, music, captions, writer }) {
   const field = $('#script');
   const need = $('#need');
   let recipe;
   let coming = Promise.resolve(); // the style of the one that was chosen
-  let mode = PLACES[0][0];
+  let mode = !PAGES && new URLSearchParams(location.search).get('mode') === 'local' ? 'local' : PLACES[0][0];
 
   const planFor = (words) =>
     reel.planOf({
@@ -43,7 +43,8 @@ export function startAsk({ box, voice, music, writer }) {
       mode,
       edition: PAGES && mode === 'api' ? 'web' : 'desktop',
       signedIn: writer.signedIn,
-      missing: writer.missing,
+      // The website cannot check a desktop writer until the local app opens.
+      missing: here() ? writer.missing : ['browser-ai'],
     });
   function work() {
     const plan = planFor(box.script || 'an idea'); // before anybody has written anything
@@ -58,7 +59,8 @@ export function startAsk({ box, voice, music, writer }) {
     const parts = names.map((name) => DOES[name]);
     if (names.includes('speak'))
       parts[names.indexOf('speak')] = names.includes('write') ? 'read it aloud' : 'read your words aloud';
-    parts[names.indexOf('sound')] = recipe.captions ? 'add music and captions' : 'add music';
+    const extras = [music.mood !== 'none' && 'music', $('#captions').checked && 'captions'].filter(Boolean);
+    if (extras.length) parts[names.indexOf('sound')] = 'add ' + list(extras);
     const paid = steps.map(({ engine }) => PAID[engine]).filter(Boolean);
     const size = voice.download;
     const writes = steps.some(({ engine }) => engine === 'computer-ai') && writer.computer?.state === 'missing';
@@ -92,6 +94,8 @@ export function startAsk({ box, voice, music, writer }) {
   );
   field.addEventListener('input', refresh);
   document.addEventListener('voiceopened', refresh);
+  document.addEventListener('musicchanged', refresh);
+  $('#captions').addEventListener('change', refresh);
   // The menu says what is wrong with a file, so it has to be in sight.
   document.addEventListener('voiceerror', () => {
     $('#options').open = true;
@@ -106,14 +110,20 @@ export function startAsk({ box, voice, music, writer }) {
         if (mine !== coming) return; // another one was chosen meanwhile
         recipe = found.recipe;
         await voice.suit(recipe);
+        if (mine !== coming) return;
         if (!recipe.music) music.restore('none');
-        $('#captions').checked = recipe.captions;
+        captions.follow(recipe.captions);
         refresh();
       }));
     },
     // Answers the steps, or null after it has said what is missing.
     async plan() {
       await coming;
+      // A recording makes the words a script. It can be chosen while music is still opening, or vice versa.
+      while (music.opened !== true || voice.opened !== true) {
+        const files = await Promise.all([music.opened, voice.opened]);
+        if (!files.every(Boolean)) return null;
+      }
       if (!box.script) {
         need.textContent = 'Write what your video is about first.';
         need.hidden = false;
@@ -123,7 +133,7 @@ export function startAsk({ box, voice, music, writer }) {
       const plan = work();
       refresh();
       if (!plan.lacks)
-        return { ...plan, here: here(), engineOf: (name) => plan.steps.find((s) => s.name === name)?.engine };
+        return { ...plan, mode, here: here(), engineOf: (name) => plan.steps.find((s) => s.name === name)?.engine };
       $('#where input:checked').focus();
       return null;
     },

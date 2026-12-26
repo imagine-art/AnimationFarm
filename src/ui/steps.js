@@ -19,19 +19,11 @@ export function startSteps(onChoose) {
   });
   nav.replaceChildren(...buttons);
 
-  let last = 0;
-  nav.addEventListener('keydown', (event) => {
-    const index = buttons.indexOf(event.target);
-    if (index < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
-    const next = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: last };
-    if (!Object.hasOwn(next, event.key)) return;
-    event.preventDefault();
-    buttons[Math.max(0, Math.min(last, next[event.key]))].focus();
-  });
+  navigateButtons(nav, buttons);
 
   function update(current, furthest = current) {
     const active = ids.indexOf(current);
-    last = Math.max(active, ids.indexOf(furthest));
+    const last = Math.max(active, ids.indexOf(furthest));
     buttons.forEach((button, index) => {
       const done = index < active;
       button.disabled = index > last;
@@ -44,4 +36,17 @@ export function startSteps(onChoose) {
 
   update('watch');
   return update;
+}
+
+export function navigateButtons(nav, buttons) {
+  nav.addEventListener('keydown', (event) => {
+    const enabled = buttons.filter((button) => !button.disabled);
+    const last = enabled.length - 1;
+    const index = enabled.indexOf(event.target);
+    if (index < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
+    const next = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: last };
+    if (!Object.hasOwn(next, event.key)) return;
+    event.preventDefault();
+    enabled[Math.max(0, Math.min(last, next[event.key]))].focus();
+  });
 }

@@ -4,7 +4,8 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { createServer } from '../local/server.mjs';
+import { Readable } from 'node:stream';
+import { createHelper, createServer } from '../local/server.mjs';
 
 const writer = { status: () => ({ state: 'ready', mb: 1 }) };
 const listen = (server) => new Promise((done) => server.listen(0, '127.0.0.1', () => done(server.address().port)));
@@ -128,4 +129,23 @@ test('answers a request for part of a sound, as Safari asks for it', async (t) =
     [200, null, '<h1>box</h1>'],
     'a part that is not there gives the whole file',
   );
+});
+
+test('the helper keeps multibyte characters split between request chunks', async () => {
+  const text = 'हेलो 🌍';
+  const bytes = Buffer.from(JSON.stringify({ text }));
+  const chunks = Array.from(bytes, (byte) => Buffer.of(byte));
+  const req = Object.assign(Readable.from(chunks), {
+    method: 'POST',
+    url: '/local/write',
+    headers: { host: 'localhost' },
+  });
+  const helper = createHelper({ writer: { get() {}, ask: ({ text }) => text } });
+  const res = new http.ServerResponse(req);
+  let result;
+  res.write = (line) => {
+    result = JSON.parse(line);
+  };
+  await helper(req, res);
+  assert.deepEqual(result, { text });
 });

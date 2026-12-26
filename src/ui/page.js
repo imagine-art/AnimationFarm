@@ -78,14 +78,14 @@ export function face(button, text, sign) {
 }
 
 // Opens a dialog that closes with its Close button, with Escape, or with a click beside it.
-export function openDialog(dialog) {
+export function openDialog(dialog, canDismiss = () => true) {
   if (!dialog.dataset.ready) {
     dialog.dataset.ready = 'yes';
     $('.close', dialog).addEventListener('click', () => dialog.close());
     dialog.addEventListener('pointerdown', (e) => {
       const { left, right, top, bottom } = dialog.getBoundingClientRect();
       const inside = e.clientX >= left && e.clientX <= right && e.clientY >= top && e.clientY <= bottom;
-      if (e.target === dialog && !inside) dialog.close();
+      if (e.target === dialog && !inside && canDismiss()) dialog.close();
     });
   }
   dialog.showModal();

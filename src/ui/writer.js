@@ -14,6 +14,8 @@ const PATIENCE = 12_000; // milliseconds for better pictures. Without them the p
 // onReady() runs when somebody can write, or when the words are there, so that the video can go on
 export function startWriter({ box, voice, music, onReady }) {
   const dialog = $('#writer');
+  const about = $('#writer .about');
+  const introduction = about.textContent;
   const answer = $('#answer');
   const key = $('#writerkey');
   let account; // { service, key }. The key lives here and nowhere else, so it is gone with the tab
@@ -30,17 +32,20 @@ export function startWriter({ box, voice, music, onReady }) {
     $('#req').textContent = reel.requestText({ topic: box.script });
     $('#topic').textContent = box.script;
     $('#ownai').hidden = $('#ownai-note').hidden = builtIn !== 'downloadable';
-    $('#openrouter').hidden = $('#openrouter-note').hidden = location.protocol === 'file:'; // nobody can come back to a file
+    const local = $('#where input:checked')?.value === 'local';
+    $('#openrouter').hidden = $('#openrouter-note').hidden = local || location.protocol === 'file:';
+    $('#withkey').hidden = $('#byhand').hidden = $('#writer-privacy').hidden = local;
+    about.textContent = local ? 'Try the writer on this computer again, or use your own words.' : introduction;
     $('#use').classList.toggle('quiet', !answer.value.trim());
     const can = Boolean(account) || builtIn === 'available' || hasComputer(); // it only did not work this time
     $('#oncemore').hidden = !can;
     $('#openrouter').className = can ? 'mid quiet' : 'big';
     $('#copy').textContent = 'Copy the request';
     $('#connected').hidden = !account;
-    $('#connected span').textContent = account?.service === 'deepseek' ? 'DeepSeek' : 'OpenRouter';
+    const name = account?.service === 'deepseek' ? 'DeepSeek' : 'OpenRouter';
+    $('#connected span').textContent = local ? `${name} is connected but idle.` : `${name} writes your scripts.`;
   }
-  // Without an account. The one in the browser is there already, so it comes first.
-  const serviceHere = () => (builtIn === 'available' || !hasComputer() ? 'browser' : 'computer');
+  $('#where').addEventListener('change', show);
   function open(message = '') {
     show();
     say(message);
@@ -175,15 +180,18 @@ export function startWriter({ box, voice, music, onReady }) {
       return [...(builtIn === 'available' ? [] : ['browser-ai']), ...(hasComputer() ? [] : ['computer-ai'])];
     },
     // Puts the script on the board, with pictures that fit it. Answers false when there is none, and then it says why.
-    async write({ signal, progress }) {
-      const getting = GETTING[account ? 'account' : serviceHere()];
+    async write({ engine, signal, progress }) {
+      // A connected account may be idle when the person chose Only this computer.
+      const service = engine === 'browser-ai' ? 'browser' : engine === 'computer-ai' ? 'computer' : engine;
+      const online = account?.service === engine ? account : null;
+      const getting = GETTING[service];
       const onProgress = (k) => k < 1 && !signal.aborted && progress(getting, k);
       $('#stop').hidden = false;
       try {
-        await write({ signal, onProgress });
+        await write({ service, online, signal, onProgress });
         return true;
       } catch (error) {
-        if (!signal.aborted) explain(error);
+        if (!signal.aborted) explain(error, online);
         return false;
       } finally {
         $('#stop').hidden = true;
@@ -193,9 +201,10 @@ export function startWriter({ box, voice, music, onReady }) {
   };
 
   // The page says it in its own words. What the service answered is never shown or logged, it could hold the key.
-  function explain(error) {
-    const typed = account?.service === 'deepseek';
-    if (['WRITER_KEY', 'NO_BALANCE'].includes(error.code) || typeof account?.key === 'object') useAccount(null);
+  function explain(error, online) {
+    const typed = online?.service === 'deepseek';
+    if (online && (['WRITER_KEY', 'NO_BALANCE'].includes(error.code) || typeof online.key === 'object'))
+      useAccount(null);
     box.open();
     open(wordsFor(error, 'AI_BUSY'));
     if (account || !typed) return;
@@ -204,14 +213,13 @@ export function startWriter({ box, voice, music, onReady }) {
     $('#writersay').textContent = '';
     key.focus();
   }
-  async function write({ onProgress, signal }) {
-    const { service } = account ?? { service: serviceHere() };
-    const secret = await account?.key; // right after OpenRouter it can still be on its way
+  async function write({ service, online, onProgress, signal }) {
+    const secret = await online?.key; // right after OpenRouter it can still be on its way
     const script = await reel.writeScript({ topic: box.script, service, key: secret, onProgress, signal });
     signal.throwIfAborted();
     box.setScript(script);
     box.asIs = true;
-    if (!account) return;
+    if (!online) return;
     const picking = reel.betterPictures({ script, service, key: secret, signal });
     const found = await Promise.race([picking.catch(() => {}), wait(PATIENCE)]);
     signal.throwIfAborted();

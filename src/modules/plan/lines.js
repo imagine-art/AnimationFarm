@@ -19,12 +19,20 @@ export function linesOf(script) {
 // Short neighbours are joined, so nothing is lost when there are many short lines.
 export function fitLines(lines) {
   let letters = 0;
-  const kept = lines.filter((line) => (letters += line.length) <= MOST_LETTERS);
+  const kept = [];
+  for (const line of lines) {
+    if (letters + line.length > MOST_LETTERS) break;
+    letters += line.length;
+    kept.push(line);
+  }
   while (kept.length > MOST_LINES) {
     let best = 0;
     const length = (i) => kept[i].length + kept[i + 1].length;
     for (let i = 1; i < kept.length - 1; i++) if (length(i) < length(best)) best = i;
-    kept.splice(best, 2, `${kept[best]} ${kept[best + 1]}`);
+    // Don't trade the end of the script for spaces between sentences.
+    const space = letters < MOST_LETTERS && !/[。！？]$/u.test(kept[best]) ? ' ' : '';
+    letters += space.length;
+    kept.splice(best, 2, kept[best] + space + kept[best + 1]);
   }
   return kept;
 }

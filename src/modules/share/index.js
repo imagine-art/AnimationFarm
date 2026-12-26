@@ -1,6 +1,6 @@
 // Job: turn a reel into a link and back.
-// In:  { script, look, swaps: [[scene, slot, picture], ...], mood, captions, start }. captions holds only what differs
-//      from the look, such as { size: 'large' }. A null in slot 1 removes the second picture.
+// In:  { script, look, swaps: [[scene, slot, picture], ...], mood, captions, start }. A null in slot 1 removes the
+//      second picture. captions is false for off or holds changes from the look, such as { size: 'large' }.
 // Out: '#r=...', the part of an address that browsers never send to a server. With start it is '#m=...', which opens the
 //      editor with the script and the look filled in, instead of playing the reel
 // The link holds { v: 1, t: script, l: look, s: swaps, m: mood, c: captions } as JSON, squeezed with deflate-raw and
@@ -79,10 +79,10 @@ function check({ v, t: script, l: look, s: swaps, m: mood, c: captions }) {
     script.trim() !== '' &&
     name(look) &&
     (mood === undefined || MOODS.includes(mood)) &&
-    (captions === undefined || choices(captions)) &&
+    (captions === undefined || captions === false || choices(captions)) &&
     Array.isArray(swaps) &&
     swaps.length <= MOST_SCENES * SLOTS &&
     swaps.every(swap);
   if (!good) return null;
-  return { script, look, swaps, ...(mood && { mood }), ...(captions && { captions }) };
+  return { script, look, swaps, ...(mood && { mood }), ...(captions !== undefined && { captions }) };
 }

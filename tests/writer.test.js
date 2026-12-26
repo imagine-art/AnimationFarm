@@ -56,6 +56,8 @@ test('an answer is cut to 4,000 letters at the end of a word', () => {
   const long = cleanAnswer('word '.repeat(2000));
   assert.ok(long.length <= 4000);
   assert.ok(long.endsWith('word'));
+  const unspaced = cleanAnswer('Today, ' + '𠀀'.repeat(2200));
+  assert.equal(unspaced, 'Today, ' + '𠀀'.repeat(1996));
 });
 
 test('the request holds the topic, or the example when the field is empty', () => {

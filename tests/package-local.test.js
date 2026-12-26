@@ -153,6 +153,7 @@ test(
 
     assert.match(packed, /^AnimationFarm\/local\/setup\.mjs$/m);
     assert.match(fs.readFileSync(path.join(app, 'README.txt'), 'utf8'), /Node.js 22\.12/);
+    assert.match(fs.readFileSync(path.join(app, 'README.txt'), 'utf8'), /Windows, use npm ci --ignore-scripts/);
     // Verify that both Unix launchers retain their shell scripts.
     for (const name of ['Start Mac.command', 'Start Linux.sh']) {
       assert.ok(

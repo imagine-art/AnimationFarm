@@ -38,5 +38,11 @@ function unquote(text) {
 function shorten(text) {
   if (text.length <= LONGEST) return text;
   const cut = text.slice(0, LONGEST + 1);
-  return cut.slice(0, Math.max(cut.lastIndexOf(' '), cut.lastIndexOf('\n')) || LONGEST).trim();
+  const boundary = Math.max(cut.lastIndexOf(' '), cut.lastIndexOf('\n'));
+  // Scripts without spaces may have only an opening label. Don't drop the entire passage.
+  if (boundary >= LONGEST - 240) return cut.slice(0, boundary).trim();
+  return cut
+    .slice(0, LONGEST)
+    .replace(/[\uD800-\uDBFF]$/, '')
+    .trim();
 }

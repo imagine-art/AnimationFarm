@@ -1,6 +1,7 @@
 // The list beside the reel: each line with its pictures, and the search that swaps them.
 import * as reel from '../conductor.js';
 import { $, element, icon, screen } from './page.js';
+import { navigateButtons } from './steps.js';
 import { wordsFor } from './words.js';
 
 const plain = (name) => reel.ownPicture(name)?.title ?? name.replaceAll('-', ' ');
@@ -164,6 +165,7 @@ export function startLooks(LOOKS, change) {
       return [id, button];
     }),
   );
+  navigateButtons($('#swap'), [...swap.values()]);
   return (id) => {
     for (const [name, button] of swap) button.setAttribute('aria-pressed', String(name === id));
   };
