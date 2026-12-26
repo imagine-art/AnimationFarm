@@ -92,3 +92,13 @@ test('singular names and tags in the real catalogue beat incidental substrings',
   assert.equal(find('houses')[0], 'building-community');
   assert.equal(new Set(find('horses')).size, find('horses').length);
 });
+
+test('a plural does not turn into another word', () => {
+  const names = Object.keys(pictures);
+  const vocabulary = Object.fromEntries(names.map((name) => [name, pictures[name].tags]));
+  const find = (text) => searchPictures({ text, names, vocabulary, starters });
+  assert.deepEqual(find('toes'), []);
+  assert.deepEqual(find('pies'), []);
+  assert.deepEqual(find('caves'), []);
+  assert.deepEqual(find('knives'), find('knife'));
+});
