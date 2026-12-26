@@ -172,6 +172,7 @@ test('a link and a new visit go back to the music of the style', async ({ page, 
 
 // Firefox fills in the menu again after a reload. The file itself is gone.
 test('every browser: the editor still starts when the page loads again with your own music chosen', async ({ page }) => {
+  test.slow(); // the editor loads twice
   const issues = watch(page);
   await open(page);
   await page.locator('#musicfile').setInputFiles(SONG);
