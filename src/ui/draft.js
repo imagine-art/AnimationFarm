@@ -9,7 +9,7 @@ function readLive() {
   try {
     const raw = sessionStorage.getItem(LIVE_KEY);
     if (!raw) return null;
-    sessionStorage.removeItem(LIVE_KEY); // consume so it doesn't linger as a leftover
+    sessionStorage.removeItem(LIVE_KEY); // consume so it never lingers
     return JSON.parse(raw);
   } catch {
     return null;
@@ -24,7 +24,7 @@ function writeLive(draft) {
       sessionStorage.removeItem(LIVE_KEY);
     }
   } catch {
-    // quota/unavailable — ignore; IDB write still runs
+    // ignore quota/unavailable; IDB path still runs
   }
 }
 
@@ -37,9 +37,12 @@ export async function startDraft({ box, music, captions, resume }) {
     if (heard) heard.textContent = text;
   }
 
+  // Always consume the same-tab live cache (even if this is a fresh start),
+  // so it can never show up as a leftover after an OAuth/OpenRouter return.
+  const live = readLive();
+
   if (resume) {
     // Prefer same-tab live cache, then durable IDB, then one-time legacy draft.
-    const live = readLive(); // consumes LIVE_KEY from sessionStorage
     let old = live;
     if (!old) old = await reel.draft();
     if (!old) old = await reel.takeSessionDraft();
@@ -53,11 +56,6 @@ export async function startDraft({ box, music, captions, resume }) {
       if (old.captions) captions?.restore?.(old.captions);
       $('#endline').checked = old.endLine !== false;
       if (dropped) notice('Your own pictures are not kept in a draft. Choose them again.');
-      if (old === live) {
-        // IDB write from before navigation may not have completed. Persist now
-        // without touching sessionStorage (so leftovers stay empty).
-        reel.keepDraft(old).catch(() => {});
-      }
     }
   }
 
@@ -87,31 +85,33 @@ export async function startDraft({ box, music, captions, resume }) {
     try {
       const state = snapshot();
       if (!state.script) {
-        writeLive(null);
         await reel.clearDraft();
         return;
       }
-      const draft = reel.draftOf(state);
-      writeLive(draft); // same-tab navigation safety net
-      await reel.keepDraft(draft);
+      // Durable IDB only; same-tab cache is written synchronously in soon().
+      await reel.keepDraft(reel.draftOf(state));
     } finally {
       busy = false;
     }
   }
 
   function soon() {
-    // Sync cache so same-tab navigation never loses the draft while the
-    // debounced IDB write waits.
     if (!skip()) {
       try {
         const state = snapshot();
         writeLive(state.script ? reel.draftOf(state) : null);
       } catch {
-        // ignore — IDB path still runs
+        // ignore; IDB still catches up below
       }
     }
     clearTimeout(timer);
-    timer = setTimeout(save, WAIT);
+    // If the script is cleared, clear the durable draft right away instead of
+    // waiting for the debounce — prevents a reload from restoring stale IDB data.
+    if (!skip() && !box.script) {
+      save();
+    } else {
+      timer = setTimeout(save, WAIT);
+    }
   }
 
   document.addEventListener('draftchange', soon);
@@ -124,8 +124,7 @@ export async function startDraft({ box, music, captions, resume }) {
       clearTimeout(timer);
       save();
     } else {
-      // Only schedule an IDB save when becoming visible; don't write
-      // LIVE_KEY here or it will show up as a leftover after OpenRouter.
+      // Catch up IDB only; do NOT touch LIVE_KEY here or it lingers after OpenRouter.
       clearTimeout(timer);
       timer = setTimeout(save, WAIT);
     }
@@ -134,6 +133,12 @@ export async function startDraft({ box, music, captions, resume }) {
   addEventListener('pagehide', () => {
     clearTimeout(timer);
     save();
+  });
+
+  // bfcache (Back button) restores the document without running startDraft:
+  // consume any leftover LIVE_KEY so leftovers checks stay empty.
+  addEventListener('pageshow', (event) => {
+    if (event.persisted) readLive();
   });
 
   await reel.cleanupDrafts();
