@@ -264,3 +264,14 @@ test('every browser: reloading with an unavailable local track still opens the e
   await expect(menu(page)).toHaveValue('auto');
   expect(errors).toEqual([]);
 });
+
+test('a track is still there after trying other music', async ({ page }) => {
+  await open(page);
+  await pick(page, SONG);
+  await expect(menu(page)).toHaveValue('own');
+  await menu(page).selectOption('calm');
+  await menu(page).selectOption('own');
+  await expect(menu(page)).toHaveValue('own');
+  await expect(note(page)).toContainText('my song.wav');
+  await expect(button(page, 'Choose another file')).toBeVisible();
+});
