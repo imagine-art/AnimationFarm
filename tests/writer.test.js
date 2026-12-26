@@ -62,3 +62,15 @@ test('the request holds the topic, or the example when the field is empty', () =
   assert.match(requestText({ topic: '  black holes ' }), /video about: black holes\.\nRules: 8 short sentences,/);
   assert.match(requestText({ topic: ' ' }), /about: why cats purr\./);
 });
+
+test('cleaning keeps the joiners that words are spelled with', () => {
+  // Sinhala "Sri Lanka", a Hindi half letter, a Malayalam chillu in its older spelling and a Kannada word
+  for (const text of ['ශ්\u200Dරී ලංකාව', 'क्\u200Dया यह सच है?', 'അവന്\u200D വന്നു.', 'ರ\u200D್ಯಾಂಕ್'])
+    assert.equal(cleanAnswer(text), text);
+  assert.equal(cleanAnswer('1. **क्\u200Dया** बिल्ली सोती है? 🐈'), 'क्\u200Dया बिल्ली सोती है?');
+});
+
+test('an emoji that is joined from several goes completely', () => {
+  for (const emoji of ['👩‍🚀', '👨‍👩‍👧‍👦', '🧑🏽‍💻', '🏃‍♀️', '❤️‍🔥', '🏳️‍🌈'])
+    assert.equal(cleanAnswer(`Cats ${emoji} purr.`), 'Cats purr.', emoji);
+});
