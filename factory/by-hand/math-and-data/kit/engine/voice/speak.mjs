@@ -106,8 +106,14 @@ export async function speak(dir) {
       if (!sentences.length || /[.!?…]["”’]?$/.test(sentences.at(-1).at(-1).text)) sentences.push([]);
       sentences.at(-1).push(word);
     }
-    for (const sentence of sentences) {
-      const text = scene.aloud && sentences.length === 1 ? scene.aloud : sentence.map((w) => w.text).join(' ');
+    // The sentences of "aloud" go with those of "say". When their numbers differ, the scene is read in one piece.
+    let aloud = scene.aloud?.trim().split(/(?<=[.!?…]["”’]?)\s+/);
+    if (aloud && sentences.length && aloud.length !== sentences.length) {
+      sentences.splice(0, sentences.length, words);
+      aloud = [scene.aloud];
+    }
+    for (const [i, sentence] of sentences.entries()) {
+      const text = aloud?.[i] ?? sentence.map((w) => w.text).join(' ');
       const made = await tts.generate(text, { voice: film.voice ?? 'bf_emma', speed: film.speed ?? 1 });
       const clip = trim(made.audio);
       const seconds = clip.length / RATE;
