@@ -40,11 +40,10 @@ async function main([key, dir, edition = 'en.pickthall']) {
   // alquran.cloud writes the opening words of a chapter in front of its first verse. They are verse 1:1, so exactly that is taken off
   if (/^([2-9]|\d\d+):1$/.test(key)) {
     const opening = (await get('https://api.alquran.cloud/v1/ayah/1:1/quran-uthmani')).data.text.replace(/^\uFEFF/, '').trim();
-    if (arabic.text.replace(/^\uFEFF/, '').startsWith(opening))
-      arabic.text = arabic.text
-        .replace(/^\uFEFF/, '')
-        .slice(opening.length)
-        .trim();
+    const text = arabic.text.replace(/^\uFEFF/, '');
+    // In chapters 95 and 97 the first letter of the opening words also has a shadda
+    const found = [opening, opening.replace('\u0628', '\u0628\u0651')].find((words) => text.startsWith(words));
+    if (found) arabic.text = text.slice(found.length).trim();
   }
   if (letters(arabic.text) !== letters(verses[0].text_uthmani))
     throw new Error(`The two sources do not have the same letters for ${key}. Nothing was saved. Look at the verse yourself on tanzil.net and quran.com.`);
