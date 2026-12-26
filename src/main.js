@@ -85,7 +85,7 @@ box.begin();
 const started = isStart(); // loading the page once more would lose the script
 const cameEmpty = !started && !isLink() && !writer.cameBack;
 await openLink();
-startDraft({ box, music, resume: cameEmpty });
+startDraft({ box, music, voice, resume: cameEmpty });
 await source.begin();
 writer.resume();
 addEventListener('hashchange', openLink); // a link pasted into a page that is already open

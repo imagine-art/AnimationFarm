@@ -95,9 +95,11 @@ function Install-AnimationFarm {
 cd /d "%TEMP%" || exit /b 1
 "%~dp0node\$version\node.exe" "%~dp0app\local\setup.mjs" --remove || exit /b 1
 del /q "%~dp0node\$version\node.exe"
+if exist "%~dp0node\$version\node.exe" exit /b 1
 rd "%~dp0node\$version" 2>nul
 rd "%~dp0node" 2>nul
-del "%~f0" & rd "%~dp0." 2>nul & exit /b 0
+rem Leave the batch before deleting it. A folder with other files can stay.
+(goto) 2>nul & del "%~f0" & rd "%~dp0." 2>nul || ver >nul
 "@
   Set-Content -Encoding ascii -Path (Join-Path $place 'remove.cmd') -Value $remove
   $more = @()
