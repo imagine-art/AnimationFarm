@@ -24,12 +24,19 @@ fs.mkdirSync(out(), { recursive: true });
 
 // 1. The voice. Only when the words changed.
 const story = JSON.parse(fs.readFileSync(file('story.json'), 'utf8'));
+const only = get('shot');
+if (only && !story.shots.some((s) => s.id === only)) { console.error(`There is no shot "${only}". The shots are: ${story.shots.map((s) => s.id).join(', ')}.`); process.exit(1); }
+const oneSpace = (text) => text.trim().split(/\s+/).join(' ');
+const shotTimes = () => { try { return JSON.stringify(JSON.parse(fs.readFileSync(file('timing.json'), 'utf8')).shots); } catch { return null; } };
 const spoken = JSON.stringify([story.voice, story.speed, story.shots.map((s) => [s.say, s.lead, s.hold])]);
-const said = () => { try { const t = JSON.parse(fs.readFileSync(file('timing.json'), 'utf8')); return t.shots.length === story.shots.length && t.shots.every((s, i) => s.words.map((w) => w.text).join(' ') === story.shots[i].say) && (t.spoken ?? spoken) === spoken; } catch { return false; } };
+const said = () => { try { const t = JSON.parse(fs.readFileSync(file('timing.json'), 'utf8')); return t.shots.length === story.shots.length && t.shots.every((s, i) => oneSpace(s.words.map((w) => w.text).join(' ')) === oneSpace(story.shots[i].say)) && (t.spoken ?? spoken) === spoken; } catch { return false; } };
 if (has('voice') || has('own') || has('silent') || !said()) {
+  const before = shotTimes();
   run(python, [path.join(import.meta.dirname, 'voice.py'), project, ...(has('own') ? ['--own'] : has('silent') ? ['--silent'] : [])]);
   const t = JSON.parse(fs.readFileSync(file('timing.json'), 'utf8'));
   fs.writeFileSync(file('timing.json'), JSON.stringify({ ...t, spoken }, null, 1));
+  // Finished frames show the old times. Kept, they would run beside the new voice.
+  if (shotTimes() !== before) for (const dir of ['frames', 'frames-draft']) fs.rmSync(out(dir), { recursive: true, force: true });
 }
 const timing = JSON.parse(fs.readFileSync(file('timing.json'), 'utf8'));
 
@@ -51,7 +58,6 @@ const shoot = async (t, to, quality = 94) => { await page.evaluate((s) => window
 
 if (has('still')) { await shoot(Number(get('still')), out(`still-${get('still')}.png`)); console.log(out(`still-${get('still')}.png`)); await stop(); }
 
-const only = get('shot');
 if (has('sheet')) {
   const list = timing.shots.flatMap((s, i) => (only && story.shots[i].id !== only ? [] : [0.12, 0.5, 0.88].map((u) => s.start + (s.end - s.start) * u)));
   const dir = out('sheet');
