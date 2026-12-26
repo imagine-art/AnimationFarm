@@ -93,7 +93,7 @@ export function startVoice({ script, onChange, beforeRecord }) {
   });
   menu.addEventListener('change', () => {
     touched = true;
-    if (menu.value !== OWN) return use(menu.value);
+    if (menu.value !== OWN || choices.has(OWN)) return use(menu.value); // a recording cannot be picked again as a file
     menu.value = used; // until a file is open, the choice from before stays
     choose();
   });

@@ -65,7 +65,7 @@ export function startMusic({ look }) {
     document.dispatchEvent(new Event('musicchanged'));
   }
   menu.addEventListener('change', () => {
-    if (menu.value !== OWN) return use(menu.value);
+    if (menu.value !== OWN || track) return use(menu.value);
     menu.value = used; // until a file is open, the choice from before stays
     try {
       picker.showPicker();
