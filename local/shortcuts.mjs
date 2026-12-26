@@ -77,7 +77,9 @@ const mac = {
     fs.writeFileSync(path.join(bundle, 'Contents/MacOS', NAME), start, { mode: 0o755 });
     const icon = icnsOf(fs.readFileSync(path.join(app, 'local/icon.png')));
     fs.writeFileSync(path.join(bundle, 'Contents/Resources/icon.icns'), icon);
-    const shortcut = path.join(desktop, NAME);
+    // The folder from the ZIP has the same name. Beside it, the shortcut is called AnimationFarm.app.
+    let shortcut = path.join(desktop, NAME);
+    if (fs.lstatSync(shortcut, { throwIfNoEntry: false })?.isSymbolicLink() === false) shortcut += '.app';
     if (fs.lstatSync(shortcut, { throwIfNoEntry: false })?.isSymbolicLink()) fs.rmSync(shortcut);
     if (!fs.existsSync(shortcut)) fs.symlinkSync(bundle, shortcut);
     const address = pathToFileURL(`${bundle}/`).href;
@@ -89,8 +91,8 @@ const mac = {
     return true;
   },
   async remove({ home, desktop, apps, dock, name }) {
-    const shortcut = path.join(desktop, name);
-    if (fs.lstatSync(shortcut, { throwIfNoEntry: false })?.isSymbolicLink()) fs.rmSync(shortcut);
+    for (const shortcut of [path.join(desktop, name), path.join(desktop, `${name}.app`)])
+      if (fs.lstatSync(shortcut, { throwIfNoEntry: false })?.isSymbolicLink()) fs.rmSync(shortcut);
     fs.rmSync(path.join(apps, `${name}.app`), { recursive: true, force: true });
     fs.mkdirSync(home, { recursive: true }); // somebody who set up the ZIP may not have this folder yet
     const copy = path.join(home, 'dock.plist');
