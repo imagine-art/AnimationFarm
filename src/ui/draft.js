@@ -8,7 +8,9 @@ const LIVE_KEY = 'pedia.draft.live'; // same-tab sync cache
 function readLive() {
   try {
     const raw = sessionStorage.getItem(LIVE_KEY);
-    return raw ? JSON.parse(raw) : null;
+    if (!raw) return null;
+    sessionStorage.removeItem(LIVE_KEY); // consume so it doesn't linger as a leftover
+    return JSON.parse(raw);
   } catch {
     return null;
   }
@@ -37,7 +39,7 @@ export async function startDraft({ box, music, captions, resume }) {
 
   if (resume) {
     // Prefer same-tab live cache, then durable IDB, then one-time legacy draft.
-    const live = readLive();
+    const live = readLive(); // consumes LIVE_KEY from sessionStorage
     let old = live;
     if (!old) old = await reel.draft();
     if (!old) old = await reel.takeSessionDraft();
@@ -51,10 +53,11 @@ export async function startDraft({ box, music, captions, resume }) {
       if (old.captions) captions?.restore?.(old.captions);
       $('#endline').checked = old.endLine !== false;
       if (dropped) notice('Your own pictures are not kept in a draft. Choose them again.');
-      // If we restored from the live cache and the previous save's IDB write
-      // may not have completed before navigation, schedule a save so IDB
-      // catches up on the next tick.
-      if (old === live) soon();
+      if (old === live) {
+        // IDB write from before navigation may not have completed. Persist now
+        // without touching sessionStorage (so leftovers stay empty).
+        reel.keepDraft(old).catch(() => {});
+      }
     }
   }
 
@@ -89,7 +92,7 @@ export async function startDraft({ box, music, captions, resume }) {
         return;
       }
       const draft = reel.draftOf(state);
-      writeLive(draft); // belt-and-braces for pagehide/visibilitychange
+      writeLive(draft); // same-tab navigation safety net
       await reel.keepDraft(draft);
     } finally {
       busy = false;
@@ -120,7 +123,12 @@ export async function startDraft({ box, music, captions, resume }) {
     if (document.hidden) {
       clearTimeout(timer);
       save();
-    } else soon();
+    } else {
+      // Only schedule an IDB save when becoming visible; don't write
+      // LIVE_KEY here or it will show up as a leftover after OpenRouter.
+      clearTimeout(timer);
+      timer = setTimeout(save, WAIT);
+    }
   });
 
   addEventListener('pagehide', () => {
