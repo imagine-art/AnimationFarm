@@ -32,7 +32,8 @@ const music = startMusic({ look: () => box.look ?? LOOKS[0].id });
 const voice = startVoice({ script: () => box.script, onChange: box.refresh, stopMusic: music.stop });
 const writer = startWriter({ box, voice, music, onReady: create }); // before anything waits, because it empties the address bar after OpenRouter
 const video = startAiVideo({ box, style: () => style, onReady: create });
-const result = startResult({ box, voice, video, music, captions: startCaptions(), writer });
+const captions = startCaptions();
+const result = startResult({ box, voice, video, music, captions, writer });
 ask = startAsk({ box, voice, music, writer });
 let style; // a promise of the style that is being copied
 const source = startSource({ box, front, onStyle: (coming) => ask.follow((style = coming)) });
@@ -74,7 +75,7 @@ box.begin();
 const started = isStart(); // loading the page once more would lose the script
 const cameEmpty = !started && !isLink() && !writer.cameBack;
 await openLink();
-startDraft({ box, music, resume: cameEmpty });
+await startDraft({ box, music, captions, resume: cameEmpty });
 await source.begin();
 writer.resume();
 addEventListener('hashchange', openLink); // a link pasted into a page that is already open

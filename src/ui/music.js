@@ -62,6 +62,7 @@ export function startMusic({ look }) {
     opened = true;
     stop();
     explain();
+    document.dispatchEvent(new Event('draftchange'));
   }
   menu.addEventListener('change', () => {
     if (menu.value !== OWN) return use(menu.value);
@@ -100,7 +101,6 @@ export function startMusic({ look }) {
       },
     );
   }
-
   window.addEventListener('pagehide', stop);
   document.addEventListener('visibilitychange', () => document.hidden && stop());
   use(used);

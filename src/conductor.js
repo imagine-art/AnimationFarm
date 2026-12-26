@@ -6,7 +6,8 @@ import { canDraw, draw, drawEndLine, drawOver, FPS, H, loadShapes, prepare, scen
 import { captionChanges, captionStyle } from './modules/draw/index.js';
 export { CAPTION_PRESETS } from './modules/draw/index.js';
 import { find } from './modules/find/index.js';
-import { draft, isSaved, keepDraft, opened, recent, saved, toggle } from './modules/keep/index.js';
+import * as drafts from './modules/drafts/index.js';
+import { isSaved, opened, recent, saved, toggle } from './modules/keep/index.js';
 import {
   addOwnPicture,
   hasPicture,
@@ -141,24 +142,33 @@ export function readDraft(value) {
   return board && picturesIn(board.scenes).every(hasPicture) ? board : null;
 }
 
-// Only the pictures that the person changed go into the link. The rest follows from the words.
-// A picture of their own stays on their device. The link has the picture that the words give instead.
-// With start, the link opens the editor instead of playing the reel.
+// Only the pictures the person changed go into a link or draft; their own stay on their device.
+const draftTools = {
+  makeBoard,
+  isOwnName,
+  hasPicture,
+  putPicture,
+  timedScene,
+  loadPictures,
+  picturesIn,
+  captionStyle,
+};
+
 export function makeLink({ script, look, board, mood, captions, start }) {
-  const own = makeBoard(script).board;
   if (mood === 'own') mood = 'auto'; // their own track stays on their device
-  const swaps = board.scenes.flatMap((scene, i) => {
-    const original = own.scenes[i];
-    if (original?.line !== scene.line) return []; // a recording can hold more lines than the link opens
-    const changes = scene.props.flatMap(({ icon }, slot) =>
-      original.props[slot]?.icon === icon || isOwnName(icon) ? [] : [[i, slot, icon]],
-    );
-    if (original.props.length > scene.props.length) changes.push([i, 1, null]);
-    return changes;
+  return toLink({
+    script: script.slice(0, LONGEST_IN_LINK),
+    look,
+    swaps: drafts.swapsOf(script, board, draftTools),
+    mood,
+    captions: captionChanges(captions),
+    start,
   });
-  captions = captionChanges(captions);
-  return toLink({ script: script.slice(0, LONGEST_IN_LINK), look, swaps, mood, captions, start });
 }
+
+export const draftOf = (work) => drafts.draftOf(work, draftTools);
+export const draftBoard = (draft) => drafts.draftBoard(draft, draftTools);
+
 const LONGEST_IN_LINK = 12_000; // letters. A reel uses 4,000 at most
 
 // '#r=...' => { script, look, board, mood, captions }, or null when anything in the link is damaged or unknown.
@@ -169,10 +179,7 @@ export async function openLink(hash) {
   const { script, look, swaps, mood = 'auto' } = link;
   const captions = captionStyle(link.captions);
   const { board } = makeBoard(script);
-  for (const [index, slot, icon] of swaps)
-    if (board.scenes[index])
-      board.scenes[index] = timedScene(putPicture({ scene: board.scenes[index], index, slot, icon }));
-  loadPictures(picturesIn(board.scenes));
+  drafts.applySwaps(board, swaps, false, draftTools);
   return captions && checkBoard(board).ok ? { script, look, board, mood, captions } : null;
 }
 
@@ -183,19 +190,17 @@ export const openCategory = (id, signal) => catalog.openCategory({ base, id, sig
 export const openCreators = (id, page, signal) => catalog.openCreators({ base, id, page, signal });
 export const openCreator = (id, signal) => catalog.openCreator({ base, id, signal });
 export const { openGuide, openInside } = catalog;
-export { draft, find, isSaved, keepDraft, opened, recent, saved, toggle };
+export { find, isSaved, opened, recent, saved, toggle };
+export const { remove: clearDraft, cleanup: cleanupDrafts, read: draft, write: keepDraft, takeSessionDraft } = drafts;
 
 export const styleOf = async ({ kind, id }) => (await (kind === 'creator' ? openCreator(id) : openCategory(id))).style;
 
-// Who makes the pictures of a style: one of our looks, 'film' for a video model, or null when nobody can yet.
-// In: a recipe, or a category from the front file
 export function makerOf({ pictures = [], renderer }) {
   const look = renderer?.id ?? renderer;
   if (Object.hasOwn(TURN, look ?? '') && canDraw(look)) return look;
   return pictures.includes('generated') ? 'film' : null;
 }
 export const planOf = (work) => route({ ...work, canDraw: ![null, 'film'].includes(makerOf(work.recipe)) });
-// The part of an address that brings words along to the board. The rest of the address says whose style it is.
 export const startLink = ({ script, look }) =>
   makeLink({
     script,

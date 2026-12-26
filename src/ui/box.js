@@ -40,6 +40,7 @@ export function startBox({ onMake, onChange, audio }) {
     $('#count').textContent = counted;
     $('#clear').hidden = !typed;
     onChange();
+    document.dispatchEvent(new Event('draftchange'));
   }
   function count(typed, seconds) {
     if (seconds > LIMIT) return `This is about ${Math.round(seconds / 60)} minutes. The reel will stop at 3 minutes.`;
