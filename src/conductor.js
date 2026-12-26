@@ -1,7 +1,7 @@
 // The only file that knows the modules. It calls them in order and hands each one just the data it needs.
 // The page in src/ui/ talks to this file and to nothing else.
 import * as catalog from './modules/catalog/index.js';
-import { makeClips, openFilm, planShots, price, unmade } from './modules/clips/index.js';
+import { makeClips, openFilm, planClips, planShots, price } from './modules/clips/index.js';
 import { canDraw, draw, drawEndLine, drawOver, FPS, H, loadShapes, prepare, sceneAt, W } from './modules/draw/index.js';
 import { captionChanges, captionStyle } from './modules/draw/index.js';
 export { CAPTION_PRESETS } from './modules/draw/index.js';
@@ -231,10 +231,13 @@ export const shotsOf = (board, { name, look }) =>
     title: board.title,
     style: `${name}. ${look.texture} ${look.light} ${look.motion} ${look.camera}`,
   });
-// Clips that are finished already cost nothing more.
-export const filmPrice = (shots, signal) => price({ signal, seconds: unmade({ shots }).map((s) => s.seconds) });
-export async function makeFilm(shots, { key, onProgress, signal }) {
-  const film = await openFilm(await makeClips({ shots, key, onProgress, signal }));
+export async function filmPrice(shots, signal) {
+  const plan = await planClips(shots);
+  const seconds = plan.filter(({ job }) => job === null).map(({ request }) => request.input.duration);
+  return { ...(await price({ seconds, signal })), plan };
+}
+export async function makeFilm(shots, { plan, key, onProgress, signal }) {
+  const film = await openFilm(await makeClips({ shots, plan, key, onProgress, signal }));
   return { shots, frame: film.frame, close: film.close };
 }
 

@@ -8,20 +8,23 @@ const headers = { 'access-control-allow-origin': '*', 'access-control-allow-head
 const cost = { 'minimax-h3-turbo': { base: 1, factors: { resolution: { values: { '768P': 5 } } } } };
 
 // answer(n) decides what happens to the n-th clip: a status code, or 'lost' for a broken connection.
-async function pretend(page, { answer = () => 200, wait = 0 } = {}) {
+async function pretend(page, { answer = () => 200, wait = 0, progress = () => 'completed' } = {}) {
   const sent = [];
   await page.route('https://api.imagine.art/**', async (route) => {
     const request = route.request();
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 200, headers });
     if (request.url().endsWith('/cost')) return route.fulfill({ headers, json: { data: { 'video/generate': cost } } });
     // A POST starts a clip and costs credits. The library then asks with GET whether it is ready.
-    if (request.method() === 'POST') sent.push({ key: request.headers().authorization, body: request.postDataJSON() });
-    const status = request.method() === 'POST' ? answer(sent.length) : 200;
+    const submitting = request.method() === 'POST';
+    if (submitting) sent.push({ key: request.headers().authorization, body: request.postDataJSON() });
+    const id = submitting ? `clip-${sent.length}` : new URL(request.url()).pathname.split('/').at(-2);
+    const status = submitting ? await answer(sent.length) : 200;
     if (wait) await new Promise((done) => setTimeout(done, wait));
     if (status === 'lost') return route.abort();
     if (status !== 200)
       return route.fulfill({ status, headers, json: { status: 'error', error: 'no', message: 'no' } });
-    const data = { id: 'x', status: 'completed', images: [], videos: [{ url: 'https://asset.imagine.art/clip.mp4' }] };
+    const state = submitting ? 'pending' : progress(id);
+    const data = { id, status: state, images: [], videos: [{ url: 'https://asset.imagine.art/clip.mp4' }] };
     return route.fulfill({ headers, json: { status: 'success', data } });
   });
   await page.route('https://asset.imagine.art/**', (route) =>
@@ -91,12 +94,12 @@ test('AI clips become one saved reel, and the key is kept nowhere', async ({ pag
   expect(fs.statSync(await (await download).path()).size).toBeGreaterThan(50_000);
 });
 
-const STOPS =
-  'ImagineArt could not finish the video. Clips that were finished are kept, so trying again does not pay for them twice.';
+const STOPS = 'ImagineArt could not finish the video. Try again to pick up your saved clips.';
+const UNCERTAIN = 'ImagineArt may have accepted a clip before the connection ended.';
 for (const [name, answer, words] of [
   ['a wrong key', () => 401, 'ImagineArt did not accept that key.'],
   ['too few credits', () => 402, 'Your ImagineArt account needs more credits.'],
-  ['a lost connection', () => 'lost', STOPS],
+  ['a lost connection', () => 'lost', UNCERTAIN],
 ])
   test(`${name} gets its own message, and the key is not in it`, async ({ page }) => {
     test.slow();
@@ -105,7 +108,7 @@ for (const [name, answer, words] of [
     await pretend(page, { answer });
     await open(page);
     await shoot(page);
-    await expect(page.locator('#cost')).toHaveText(words, { timeout: 60_000 });
+    await expect(page.locator('#cost')).toContainText(words, { timeout: 60_000 });
     expect(logs.join() + (await page.locator('body').textContent())).not.toContain('secret-key');
   });
 
@@ -123,6 +126,89 @@ test('when one clip fails, trying again pays only for that clip', async ({ page 
   await expect(page.getByRole('button', { name: 'Save video' })).toBeVisible();
   expect(second).toBeLessThan(first);
   expect(sent.length - before).toBe(1);
+});
+
+test('refresh keeps an accepted clip and only quotes the missing one', async ({ page }) => {
+  let broken = true;
+  const sent = await pretend(page, {
+    answer: () => (broken && sent.at(-1).body.input.prompt.includes('dog') ? 422 : 200),
+  });
+  await open(page);
+  const first = await shoot(page);
+  await expect(page.locator('#cost')).toHaveText(STOPS);
+  const before = sent.length;
+  broken = false;
+
+  await page.reload();
+  await page.waitForFunction(() => window.ready);
+  await expect(idea(page)).toHaveValue(TWO);
+  await expect(page.locator('#voice')).toHaveValue('');
+  await page.locator('#make').click();
+  const key = page.getByLabel('Your ImagineArt key');
+  await expect(key).toHaveValue('');
+  await key.fill('secret-key');
+  const second = await shoot(page);
+  await expect(page.getByRole('button', { name: 'Save video' })).toBeVisible();
+  const [missing] = sent.slice(before);
+  expect(second).toBe(5 * missing.body.input.duration);
+  expect(second).toBeLessThan(first);
+  expect(sent.slice(before).map(({ body }) => body.input.prompt)).toEqual([expect.stringContaining('The dog ran')]);
+});
+
+test('refresh while ImagineArt is working recovers both clips with zero new orders', async ({ page }) => {
+  let processing = true;
+  const polled = [];
+  const sent = await pretend(page, {
+    progress: (id) => {
+      polled.push(id);
+      return processing ? 'processing' : 'completed';
+    },
+  });
+  await open(page);
+  await shoot(page);
+  await expect.poll(() => new Set(polled).size).toBe(2);
+  const before = polled.length;
+  page.on('dialog', (dialog) => dialog.accept());
+  await page.reload();
+  processing = false;
+  await page.waitForFunction(() => window.ready);
+  await expect(idea(page)).toHaveValue(TWO);
+  await page.locator('#make').click();
+  await expect(page.locator('#cost')).toContainText('recover your clips without spending credits');
+  await page.getByLabel('Your ImagineArt key').fill('secret-key');
+  await create(page);
+  await expect(page.getByRole('button', { name: 'Save video' })).toBeVisible();
+  await expect(question(page)).not.toHaveAttribute('open');
+  expect(sent).toHaveLength(2);
+  expect(new Set(polled.slice(before))).toEqual(new Set(polled.slice(0, before)));
+});
+
+test('refresh during submission never sends another paid request for an unconfirmed clip', async ({ page }) => {
+  const pending = Promise.withResolvers();
+  const sent = await pretend(page, {
+    answer: async () => {
+      await pending.promise;
+      return 200;
+    },
+  });
+  try {
+    await open(page);
+    await shoot(page);
+    await expect.poll(() => sent.length).toBe(2);
+    page.on('dialog', (dialog) => dialog.accept());
+    await page.reload();
+    pending.resolve();
+    await page.waitForFunction(() => window.ready);
+    await page.locator('#make').click();
+    await expect(page.locator('#cost')).toContainText(UNCERTAIN);
+    await page.getByLabel('Your ImagineArt key').fill('secret-key');
+    await create(page);
+    await expect(page.locator('#studio[open] #cost')).toContainText(UNCERTAIN);
+    await expect(question(page)).not.toHaveAttribute('open');
+    expect(sent).toHaveLength(2);
+  } finally {
+    pending.resolve();
+  }
 });
 
 test('Stop leaves the clips behind and warns before the tab closes', async ({ page }) => {

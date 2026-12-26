@@ -25,9 +25,13 @@ const WORDS = {
   NO_BALANCE: 'That key did not work. Check it and try again.', // the plan has no words of its own for this yet
   KEY_REFUSED: 'ImagineArt did not accept that key.',
   NO_CREDITS: 'Your ImagineArt account needs more credits.',
-  FILM_STOPPED: 'Stopped. Clips that were finished are kept, so trying again does not pay for them twice.',
-  FILM_FAILED:
-    'ImagineArt could not finish the video. Clips that were finished are kept, so trying again does not pay for them twice.',
+  FILM_STOPPED: 'Stopped. Try again to pick up your saved clips.',
+  FILM_FAILED: 'ImagineArt could not finish the video. Try again to pick up your saved clips.',
+  FILM_STORAGE: 'Allow browser storage so AnimationFarm can save your ImagineArt jobs before spending credits.',
+  FILM_UNCERTAIN:
+    'ImagineArt may have accepted a clip before the connection ended. Check your ImagineArt generation history for the result.',
+  FILM_NOT_FOUND:
+    'ImagineArt could not find a saved clip. Use a key from the original account or check your generation history.',
 };
 
 // Modules throw errors with a short code. An error without a known code gets the words of `otherwise`.
