@@ -213,13 +213,16 @@ test('opening an idea on the desktop carries the mode, words, look and music to 
     await expect(page.locator('#plan')).not.toContainText('music');
     await page.getByRole('radio', { name: web }).check();
     await page.locator('#make').click();
-    await expect(page.locator('#desktop')).toBeVisible();
+    // The previous link stays visible while the closed dialog fades out.
+    await expect(page.locator('#desktop[open]')).toBeVisible();
     if (web === 'My computer') {
       await page.getByText('Does the app address show a different port?').click();
       await page.locator('#app-port').selectOption('4322');
     }
     const link = new URL(await page.locator('#open-there').getAttribute('href'));
     expect(link.origin).toBe('http://localhost:4322');
+    expect(link.searchParams.get('mode')).toBe(await page.locator('#where input:checked').inputValue());
+    expect(link.searchParams.get('voice')).toBe(voice);
     expect(link.hash).toMatch(/^#m=/);
     const app = await context.newPage();
     await app.goto(new URL(link.pathname + link.search + link.hash, baseURL).href);

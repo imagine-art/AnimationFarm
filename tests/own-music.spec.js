@@ -39,7 +39,7 @@ async function open(page) {
       return start.apply(this, args);
     };
   });
-  await page.goto(board());
+  await page.goto(board('Paper')); // Firefox can start without WebGL on the test runner.
   await page.waitForFunction(() => window.ready);
   await useVoice(page, '');
   await idea(page).fill('It is what it is. That was all of it.'); // no pictures, so no other sounds
