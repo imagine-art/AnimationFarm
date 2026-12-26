@@ -77,6 +77,8 @@ export function startGuides({ files, inside, zip, name }) {
     $('#guide-about').textContent = ABOUT[file.kind] ?? file.path;
     $('#copy').textContent = 'Copy';
     $('#copy').hidden = !TEXT.test(file.path);
+    // A file from the folder has no address until it has loaded. The button must not give the file before it.
+    if (!file.url) $('#download').hidden = true;
     let problem;
     try {
       await load(file);
@@ -85,7 +87,7 @@ export function startGuides({ files, inside, zip, name }) {
       problem = "This file didn't load. Select it again to retry.";
     }
     if (open !== file) return;
-    if (file.url) Object.assign($('#download'), { href: file.url, download: nameOf(file) });
+    if (file.url) Object.assign($('#download'), { href: file.url, download: nameOf(file), hidden: false });
     const shows = !problem && PICTURE.test(file.path);
     picture.hidden = !shows;
     text.hidden = shows;
