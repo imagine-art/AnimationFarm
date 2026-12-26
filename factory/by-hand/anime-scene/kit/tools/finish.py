@@ -257,8 +257,10 @@ def colour_layer(colour, mask):
 
 
 def read_sound(path):
-    raw = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", str(path), "-f", "f32le", "-ac", "2", "-ar", str(sound.RATE), "-"], capture_output=True).stdout
-    return np.frombuffer(raw, np.float32).reshape(-1, 2).T.astype(np.float64)
+    raw = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", str(path), "-f", "f32le", "-ac", "2", "-ar", str(sound.RATE), "-"], capture_output=True)
+    if raw.returncode or not raw.stdout:
+        sys.exit(f"ffmpeg cannot read the sound {path}\n{raw.stderr.decode(errors='replace')[-1500:]}")
+    return np.frombuffer(raw.stdout, np.float32).reshape(-1, 2).T.astype(np.float64)
 
 
 def mix(film, base, out, total):
@@ -295,6 +297,8 @@ def mix(film, base, out, total):
             env[i] = value
         duck = 10 ** (-7 / 20 * np.interp(np.arange(n) / block, np.arange(len(env)), env))
         track = track * duck + voice
+    elif "file" in film.get("voice", {}):
+        sys.exit(f"There is no voice file {voice_file}")
     else:
         print(f"  note: no voice at {voice_file.name}, so the film has sound but no voice.")
     end = int(min(0.7, total / 4) * sound.RATE)
