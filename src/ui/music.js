@@ -34,7 +34,10 @@ export function startMusic({ look }) {
       $('#heard').textContent = 'Could not play the music sample.';
     }
   });
-  menu.addEventListener('change', stop);
+  menu.addEventListener('change', () => {
+  stop();
+  document.dispatchEvent(new Event('draftchange'));
+  });
   window.addEventListener('pagehide', stop);
   document.addEventListener('visibilitychange', () => document.hidden && stop());
   stop();

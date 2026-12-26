@@ -48,6 +48,7 @@ export function startSaving({ what, waiting, say, onStart, onEnd, narrator }) {
     file = null;
     share.hidden = true;
     describe();
+    document.dispatchEvent(new Event('draftchange'));
   }
 
   button.addEventListener('click', async () => {

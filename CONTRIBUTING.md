@@ -99,6 +99,7 @@ Each page has a small file that starts it: [main.js](src/main.js) for the editor
 | `catalog`                    | Reads the categories and packs that [factory/](factory/) writes to `public/catalog/`.         |
 | `find`                       | Finds what someone typed among the names of categories and creators.                          |
 | `keep`                       | Remembers in the browser what someone saved and opened.                                       |
+| `drafts` | Keeps the editor draft in the browser across tabs and restarts. |
 | `writer`                     | Builds a writing prompt and cleans the answer. The local app also supports one-click writing. |
 | `plan`, `pictures`, `timing` | Turn sentences into scenes, choose pictures and time the words.                               |
 | `draw`                       | Draws previews, transitions and captions for playback and export.                             |
