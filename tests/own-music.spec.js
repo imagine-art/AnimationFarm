@@ -171,14 +171,15 @@ test('a link and a new visit go back to the music of the style', async ({ page, 
 });
 
 // Firefox fills in the menu again after a reload. The file itself is gone.
-test('every browser: the editor still starts when the page loads again with your own music chosen', async ({ page }) => {
-  test.slow(); // the editor loads twice
+test('the editor still starts when the browser brings back "own music" without the file', async ({ page }) => {
   const issues = watch(page);
+  await page.route(/editor/, async (route) => {
+    if (route.request().resourceType() !== 'document') return route.fallback();
+    const response = await route.fetch();
+    const body = (await response.text()).replace('value="own">Use my own music', 'value="own" selected>Use my own music');
+    await route.fulfill({ response, body });
+  });
   await open(page);
-  await page.locator('#musicfile').setInputFiles(SONG);
-  await expect(menu(page)).toHaveValue('own');
-  await page.reload();
-  await page.waitForFunction(() => window.ready);
   await expect(menu(page)).toHaveValue('auto');
   expect(issues).toEqual([]);
 });
