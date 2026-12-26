@@ -60,6 +60,9 @@ test('layout: a phone keeps a small reel in view next to the export choices', as
   await expect(page.locator('#pause')).toHaveCSS('position', 'static');
   expect(await height(page)).toBe(beforeHide);
   await page.evaluate(() => scrollTo(0, 0));
+  // Hiding the preview already cleared reel-away. Wait for the full reel to enter
+  // the viewport before scrolling it away again so the observer sees both moves.
+  await expect(page.locator('.reelwrap')).toBeInViewport();
   await expect(page.locator('body')).not.toHaveClass(/reel-away/);
   expect(await place(page)).toEqual(before);
   await page.locator('#export-info').evaluate((el) => el.scrollIntoView({ block: 'end' }));
