@@ -15,7 +15,8 @@ export async function startApp({ env = {} } = {}) {
   const there = await running();
   if (there) return there;
   spawn(process.execPath, [fileURLToPath(new URL('./server.mjs', import.meta.url))], {
-    env: { ...process.env, ...env, NO_OPEN: '1', IN_BACKGROUND: '1' },
+    // The shortcut must use one of the ports that running() checks.
+    env: { ...process.env, ...env, PORT: undefined, NO_OPEN: '1', IN_BACKGROUND: '1' },
     detached: true,
     stdio: 'ignore',
     windowsHide: true,

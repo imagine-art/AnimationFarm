@@ -110,9 +110,15 @@ if (process.platform === 'linux') await run('sh', ['-c', /^Exec=(.*)$/m.exec(fs.
 for (let tries = 0; tries < 100 && !(await isUp()); tries++) await new Promise((r) => setTimeout(r, 200));
 assert(await isUp(), 'The shortcut did not start the app');
 
-if (windows)
-  await run('cmd.exe', ['/d', '/c', path.join(process.env.LOCALAPPDATA, 'AnimationFarm/remove.cmd')]).catch(() => {});
-else await run('sh', ['-c', `curl -fsSL ${from}/install.sh | sh -s -- --remove`]);
+if (windows) {
+  const place = path.join(process.env.LOCALAPPDATA, 'AnimationFarm');
+  const sentinel = path.join(place, 'unrelated.txt');
+  fs.writeFileSync(sentinel, 'keep me', { flag: 'wx' });
+  await run('cmd.exe', ['/d', '/c', path.join(place, 'remove.cmd')]);
+  assert.equal(fs.readFileSync(sentinel, 'utf8'), 'keep me');
+  fs.unlinkSync(sentinel);
+  fs.rmdirSync(place); // all app files, including the uninstaller itself, should be gone
+} else await run('sh', ['-c', `curl -fsSL ${from}/install.sh | sh -s -- --remove`]);
 assert(!fs.existsSync(shortcut), 'The shortcut is still there');
 assert.equal(await isUp(), null, 'It still runs');
 site.close();

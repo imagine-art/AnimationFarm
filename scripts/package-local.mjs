@@ -36,6 +36,7 @@ timed captions as an SRT file, and any narration as a separate WAV file.
 
 The source folder contains the complete editor, assets, tests and build scripts.
 To change the app, open a terminal in source, run npm ci and then npm run dev.
+On Windows, use npm ci --ignore-scripts instead of npm ci.
 Run npm run local there to build and start your own version with Voicebox.
 The Start files above always open the original prebuilt version.
 

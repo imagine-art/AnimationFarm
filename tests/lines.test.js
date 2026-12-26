@@ -43,6 +43,10 @@ test('many short lines are joined so that none is lost', () => {
 test('a storyboard never gets more than 4,000 letters', () => {
   const fitted = fitLines(Array(30).fill('x'.repeat(200)));
   assert.equal(fitted.join('').length, 4000);
+  for (const sentence of ['X' + 'x'.repeat(78) + '.', '猫'.repeat(79) + '。']) {
+    const script = sentence.repeat(50);
+    assert.equal(fitLines(linesOf(script)).join(''), script);
+  }
 });
 
 test('a picture that is added never stands on the character', () => {

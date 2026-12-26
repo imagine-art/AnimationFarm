@@ -195,3 +195,49 @@ test('a free voice loads only on request and reuses its files on the next visit'
       }, voice);
   }
 });
+
+test('opening an idea on the desktop carries the mode, words, look and music to the chosen port', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await page.goto(origin + board('Paper'));
+  await page.waitForFunction(() => window.ready);
+  await idea(page).fill('Why do cats purr?');
+  for (const [web, desktop, voice] of [
+    ['My computer', 'Only this computer', ''],
+    ['Both', 'With online tools', 'builtin/am_fenrir'],
+  ]) {
+    await useVoice(page, voice);
+    await page.locator('#music').selectOption('none');
+    await expect(page.locator('#plan')).not.toContainText('music');
+    await page.getByRole('radio', { name: web }).check();
+    await page.locator('#make').click();
+    // The previous link stays visible while the closed dialog fades out.
+    await expect(page.locator('#desktop[open]')).toBeVisible();
+    if (web === 'My computer') {
+      await page.getByText('Does the app address show a different port?').click();
+      await page.locator('#app-port').selectOption('4322');
+    }
+    const link = new URL(await page.locator('#open-there').getAttribute('href'));
+    expect(link.origin).toBe('http://localhost:4322');
+    expect(link.searchParams.get('mode')).toBe(await page.locator('#where input:checked').inputValue());
+    expect(link.searchParams.get('voice')).toBe(voice);
+    expect(link.hash).toMatch(/^#m=/);
+    const app = await context.newPage();
+    await app.goto(new URL(link.pathname + link.search + link.hash, baseURL).href);
+    await app.waitForFunction(() => window.ready);
+    await expect(app.getByRole('radio', { name: desktop })).toBeChecked();
+    await copies(app, 'Paper');
+    await expect(idea(app)).toHaveValue('Why do cats purr?');
+    await expect(app.locator('#music')).toHaveValue('none');
+    await expect(app.locator('#voice')).toHaveValue(voice);
+    await app.reload();
+    await app.waitForFunction(() => window.ready);
+    await expect(app.getByRole('radio', { name: desktop })).toBeChecked();
+    await expect(app.locator('#voice')).toHaveValue(voice);
+    await expect(app.locator('#music')).toHaveValue('none');
+    await app.close();
+    await page.keyboard.press('Escape');
+  }
+});

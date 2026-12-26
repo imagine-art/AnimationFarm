@@ -1,6 +1,6 @@
-# The voice (Kokoro, Apache 2.0). Python 3.10, 3.11 or 3.12. Newer versions of PyTorch don't work with it.
+# The voice (Kokoro, Apache 2.0). Python 3.10, 3.11 or 3.12.
 kokoro==0.9.4
-torch==2.7.1
+torch==2.13.0
 soundfile
 numpy
 pillow

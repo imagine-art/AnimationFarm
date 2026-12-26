@@ -1,11 +1,11 @@
 // Job: turn a reel into a link and back.
-// In:  { script, look, swaps: [[scene, slot, picture], ...], mood, captions, start }. captions holds only what differs
-//      from the look, such as { size: 'large' }. A null in slot 1 removes the second picture.
+// In:  { script, look, swaps: [[scene, slot, picture], ...], mood, captions, start }. A null in slot 1 removes the
+//      second picture. captions is false for off or holds changes from the look, such as { size: 'large' }.
 // Out: '#r=...', the part of an address that browsers never send to a server. With start it is '#m=...', which opens the
 //      editor with the script and the look filled in, instead of playing the reel
 // The link holds { v: 1, t: script, l: look, s: swaps, m: mood, c: captions } as JSON, squeezed with deflate-raw and
-// written as base64url.
-// A missing m matches the music to the look, as in the first version of these links. So does a missing c for captions.
+// written as base64url. For captions off, h: true replaces c so older editors can still play the reel.
+// A missing m matches the music to the look. With neither c nor h the captions follow the look too.
 // Anyone can write a link, so fromLink trusts nothing and answers null for anything it does not expect.
 const PLAY = '#r=';
 const MAKE = '#m=';
@@ -17,7 +17,8 @@ const MOODS = ['auto', 'curious', 'calm', 'quest', 'none'];
 
 export async function toLink({ script, look, swaps, mood, captions, start }) {
   const music = mood === 'auto' ? undefined : mood;
-  const text = JSON.stringify({ v: 1, t: script, l: look, s: swaps, m: music, c: captions });
+  const style = captions === false ? { h: true } : { c: captions };
+  const text = JSON.stringify({ v: 1, t: script, l: look, s: swaps, m: music, ...style });
   const packed = new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'));
   const bytes = new Uint8Array(await new Response(packed).arrayBuffer());
   let binary = '';
@@ -62,7 +63,7 @@ async function unpack(bytes) {
   }
 }
 
-function check({ v, t: script, l: look, s: swaps, m: mood, c: captions }) {
+function check({ v, t: script, l: look, s: swaps, m: mood, c: captions, h: hidden }) {
   const whole = (n, below) => Number.isInteger(n) && n >= 0 && n < below;
   const name = (text) => typeof text === 'string' && NAME.test(text);
   const swap = (s) =>
@@ -80,9 +81,11 @@ function check({ v, t: script, l: look, s: swaps, m: mood, c: captions }) {
     name(look) &&
     (mood === undefined || MOODS.includes(mood)) &&
     (captions === undefined || choices(captions)) &&
+    (hidden === undefined || (hidden === true && captions === undefined)) &&
     Array.isArray(swaps) &&
     swaps.length <= MOST_SCENES * SLOTS &&
     swaps.every(swap);
   if (!good) return null;
-  return { script, look, swaps, ...(mood && { mood }), ...(captions && { captions }) };
+  if (hidden) captions = false;
+  return { script, look, swaps, ...(mood && { mood }), ...(captions !== undefined && { captions }) };
 }

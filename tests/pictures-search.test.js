@@ -87,7 +87,8 @@ test('singular names and tags in the real catalogue beat incidental substrings',
   ])
     assert.ok(find(plural).includes(expected), plural);
   assert.deepEqual(find('roses'), find('rose'));
-  assert.deepEqual(find('kites'), []);
+  for (const query of ['kites', 'toes', 'pies', 'caves', 'oases']) assert.deepEqual(find(query), [], query);
+  assert.ok(find('knives').includes('tools-kitchen'));
   assert.equal(find('phones')[0], 'headphones');
   assert.equal(find('houses')[0], 'building-community');
   assert.equal(new Set(find('horses')).size, find('horses').length);

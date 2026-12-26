@@ -3,7 +3,7 @@
 import * as reel from '../conductor.js';
 import { LOOKS } from './box.js';
 import { face, profileFrame, profileUrl } from './embeds.js';
-import { $, element, icon } from './page.js';
+import { $, PAGES, element, icon } from './page.js';
 import { startPicker } from './picker.js';
 import { platformName, thumb } from './tiles.js';
 
@@ -95,13 +95,16 @@ export function startSource({ box, front, onStyle }) {
   // A link to a reel stays as it came until somebody makes their own.
   function keepAddress() {
     if (!loaded || !shown || location.hash || !ID.test(shown.id)) return;
-    const address = `${location.pathname}?${shown.kind}=${shown.id}`;
+    // Keep the privacy choice on reload, including after the desktop handoff clears the script from the address.
+    const local = !PAGES && $('#where input:checked')?.value === 'local';
+    const address = `${location.pathname}?${shown.kind}=${shown.id}${local ? '&mode=local' : ''}`;
     if (address !== location.pathname + location.search) history.replaceState(null, '', address);
   }
   function refresh() {
     show();
     keepAddress();
   }
+  $('#where').addEventListener('change', keepAddress);
   document.addEventListener('stylechosen', refresh);
   document.addEventListener('reelscreen', refresh);
 

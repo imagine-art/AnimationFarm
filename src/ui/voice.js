@@ -10,7 +10,7 @@ const DEMO = location.protocol === 'file:'; // the one-file demo from vite.demo.
 const OWN = 'own';
 const short = (name) => (name.length > 34 ? `${name.slice(0, 20)}…${name.slice(-12)}` : name);
 
-export function startVoice({ script, onChange, stopMusic }) {
+export function startVoice({ script, onChange, beforeRecord }) {
   const menu = $('#voice');
   const note = $('#voicenote');
   const dialog = $('#voices');
@@ -105,7 +105,7 @@ export function startVoice({ script, onChange, stopMusic }) {
       script,
       beforeOpen() {
         stopSample();
-        stopMusic();
+        beforeRecord();
       },
       keep(audio) {
         touched = true;

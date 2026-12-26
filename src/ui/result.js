@@ -81,11 +81,10 @@ export function startResult({ box, voice, video, music, captions, writer }) {
   }
   async function make({ write }) {
     const signal = begin();
-    if (!(await voice.opened) || signal.aborted) return; // the note under the menu says what is wrong with the file
     if (write) {
       show('making');
       say('Writing your script'); // from an idea
-      if (!(await writer.write({ signal, progress }))) return;
+      if (!(await writer.write({ engine: write, signal, progress }))) return;
     }
     ({ board, look, clips } = box);
     if (box.filming) return makeFilm(signal);

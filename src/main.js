@@ -8,7 +8,7 @@ import { LOOKS, startBox } from './ui/box.js';
 import { startDraft } from './ui/draft.js';
 import { allowCores, watchForTouch } from './ui/cores.js';
 import { startDesktop } from './ui/desktop.js';
-import { openDialog, show } from './ui/page.js';
+import { show } from './ui/page.js';
 import { startResult } from './ui/result.js';
 import { startShell } from './ui/shell.js';
 import { startSource } from './ui/source.js';
@@ -29,29 +29,38 @@ const box = startBox({
   audio: () => voice.chosen?.audio,
 });
 const music = startMusic({ look: () => box.look ?? LOOKS[0].id });
-const voice = startVoice({ script: () => box.script, onChange: box.refresh, stopMusic: music.stop });
+let creation = 0;
+const voice = startVoice({
+  script: () => box.script,
+  onChange: box.refresh,
+  beforeRecord() {
+    creation++; // a pending Create must not interrupt a new recording
+    music.stop();
+  },
+});
 const writer = startWriter({ box, voice, music, onReady: create }); // before anything waits, because it empties the address bar after OpenRouter
 const video = startAiVideo({ box, style: () => style, onReady: create });
-const result = startResult({ box, voice, video, music, captions: startCaptions(), writer });
-ask = startAsk({ box, voice, music, writer });
+const captions = startCaptions();
+const result = startResult({ box, voice, video, music, captions, writer });
+ask = startAsk({ box, voice, music, captions, writer });
 let style; // a promise of the style that is being copied
 const source = startSource({ box, front, onStyle: (coming) => ask.follow((style = coming)) });
 startGuide();
-startDesktop({ box, source });
+const openDesktop = startDesktop({ box, source, music, voice });
 
 // Create video. The style says what has to happen. The person is asked only for what nobody else can give: the words, an
 // account when a style can't do without one, and a yes before anything costs money.
 async function create() {
+  const mine = ++creation;
   music.stop();
   voice.stopSample();
-  if (!(await music.opened)) return; // the note under the menu says what is wrong with the file
   const plan = await ask.plan();
-  if (!plan) return;
-  if (!plan.here) return openDialog(document.querySelector('#desktop'));
+  if (!plan || mine !== creation) return;
+  if (!plan.here) return openDesktop(plan.mode);
   if (plan.engineOf('clip') && !video.ready) return video.open();
   const writes = plan.engineOf('write');
   if (writes && !writer.canUse(writes)) return writer.open();
-  result.make({ write: Boolean(writes) });
+  result.make({ write: writes });
 }
 
 // Somebody wrote the words on the homepage. The address is cleared, so that loading the page again doesn't undo later
@@ -61,6 +70,8 @@ async function openStart() {
   history.replaceState(null, '', location.pathname + location.search);
   if (!start) return;
   music.restore(start.mood);
+  const picked = new URLSearchParams(location.search).get('voice');
+  if (picked === '' || picked?.startsWith('builtin/')) voice.restore(picked);
   if (document.body.dataset.state !== 'write') show('write');
 }
 async function openLink() {
@@ -74,7 +85,7 @@ box.begin();
 const started = isStart(); // loading the page once more would lose the script
 const cameEmpty = !started && !isLink() && !writer.cameBack;
 await openLink();
-startDraft({ box, music, resume: cameEmpty });
+startDraft({ box, music, voice, resume: cameEmpty });
 await source.begin();
 writer.resume();
 addEventListener('hashchange', openLink); // a link pasted into a page that is already open

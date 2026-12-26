@@ -1,4 +1,4 @@
-// Keeps the screen on while a video is being saved, because a phone that goes to sleep stops the save.
+// Keeps the screen on while saving a video or recording narration.
 // The browser lets go of it when the tab is hidden, so it is asked again when the tab comes back.
 export function keepAwake() {
   let lock;
@@ -9,7 +9,7 @@ export function keepAwake() {
       lock = await navigator.wakeLock?.request('screen');
       if (over) await lock?.release();
     } catch {
-      // Not allowed, or the battery is low. The save goes on without it.
+      // Not allowed, or the battery is low. The work goes on without it.
     }
   }
   document.addEventListener('visibilitychange', ask);

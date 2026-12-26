@@ -330,6 +330,9 @@ test('when the writer on this computer stops, the board says why and keeps the i
   await idea(page).fill('Why does coffee wake you up?');
   await button(page, 'Create video').click();
   await expect(page.locator('#writersay')).toContainText('Close other big programs and try again.');
+  await expect(page.locator('#openrouter')).toBeHidden();
+  await expect(page.locator('#withkey')).toBeHidden();
+  await expect(page.locator('#byhand')).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(idea(page)).toHaveValue('Why does coffee wake you up?');
 });

@@ -55,6 +55,7 @@ async function voices(voicebox) {
 }
 
 async function readJson(req) {
+  req.setEncoding('utf8'); // a character can span two network chunks
   let body = '';
   for await (const chunk of req) {
     body += chunk;

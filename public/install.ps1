@@ -89,7 +89,18 @@ function Install-AnimationFarm {
   Move-Item (Join-Path $new 'AnimationFarm') $app
   Remove-Item -Recurse -Force $new
   $setup = Join-Path $app 'local\setup.mjs'
-  $remove = "@`"%~dp0node\$version\node.exe`" `"%~dp0app\local\setup.mjs`" --remove && cd /d `"%TEMP%`" && rd /s /q `"%~dp0.`""
+  # Only remove the runtime we installed. Leave a nonempty installation folder alone.
+  $remove = @"
+@echo off
+cd /d "%TEMP%" || exit /b 1
+"%~dp0node\$version\node.exe" "%~dp0app\local\setup.mjs" --remove || exit /b 1
+del /q "%~dp0node\$version\node.exe"
+if exist "%~dp0node\$version\node.exe" exit /b 1
+rd "%~dp0node\$version" 2>nul
+rd "%~dp0node" 2>nul
+rem Leave the batch before deleting it. A folder with other files can stay.
+(goto) 2>nul & del "%~f0" & rd "%~dp0." 2>nul || ver >nul
+"@
   Set-Content -Encoding ascii -Path (Join-Path $place 'remove.cmd') -Value $remove
   $more = @()
   if ($env:ANIMATIONFARM_OPTIONS) { $more += $env:ANIMATIONFARM_OPTIONS -split ' ' }

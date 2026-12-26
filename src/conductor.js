@@ -156,7 +156,7 @@ export function makeLink({ script, look, board, mood, captions, start }) {
     if (original.props.length > scene.props.length) changes.push([i, 1, null]);
     return changes;
   });
-  captions = captionChanges(captions);
+  if (captions !== false) captions = captionChanges(captions);
   return toLink({ script: script.slice(0, LONGEST_IN_LINK), look, swaps, mood, captions, start });
 }
 const LONGEST_IN_LINK = 12_000; // letters. A reel uses 4,000 at most
@@ -167,13 +167,13 @@ export async function openLink(hash) {
   if (!link || !Object.hasOwn(TURN, link.look) || !link.swaps.every(([, , name]) => name === null || hasPicture(name)))
     return null;
   const { script, look, swaps, mood = 'auto' } = link;
-  const captions = captionStyle(link.captions);
+  const captions = link.captions === false ? false : captionStyle(link.captions);
   const { board } = makeBoard(script);
   for (const [index, slot, icon] of swaps)
     if (board.scenes[index])
       board.scenes[index] = timedScene(putPicture({ scene: board.scenes[index], index, slot, icon }));
   loadPictures(picturesIn(board.scenes));
-  return captions && checkBoard(board).ok ? { script, look, board, mood, captions } : null;
+  return captions !== null && checkBoard(board).ok ? { script, look, board, mood, captions } : null;
 }
 
 // ---------- the directory ----------
@@ -196,12 +196,12 @@ export function makerOf({ pictures = [], renderer }) {
 }
 export const planOf = (work) => route({ ...work, canDraw: ![null, 'film'].includes(makerOf(work.recipe)) });
 // The part of an address that brings words along to the board. The rest of the address says whose style it is.
-export const startLink = ({ script, look }) =>
+export const startLink = ({ script, look, mood = 'auto' }) =>
   makeLink({
     script,
     look: Object.hasOwn(TURN, look) ? look : 'paper',
     board: makeBoard(script).board,
-    mood: 'auto',
+    mood,
     start: true,
   });
 

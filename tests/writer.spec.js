@@ -526,3 +526,62 @@ test('a remix keeps the music and one chosen picture when the original line had 
   await expect(icons(friend, 0)).toHaveCount(1, { timeout: 2500 });
   await expect(icons(friend, 0)).toHaveAttribute('aria-label', 'Change the brain picture');
 });
+
+test('Only this computer keeps writing and picture selection local even with a connected account', async ({ page }) => {
+  let available = false;
+  const local = [];
+  await page.route('**/local/status', (route) =>
+    route.fulfill({ json: { voices: [], writer: { state: available ? 'ready' : 'none' } } }),
+  );
+  await page.route('**/local/write', (route) => {
+    local.push(route.request().postDataJSON().text);
+    return route.fulfill({ body: JSON.stringify({ text: 'The local story.' }) + '\n' });
+  });
+  const online = await pretendWriter(page, 'api.deepseek.com', writes);
+  await open(page, { path: board('Paper') });
+  available = true;
+  await useDeepSeek(page);
+  await made(page);
+  await press(page, 'Change the words');
+  const before = online.length;
+  await page.getByRole('radio', { name: 'Only this computer' }).check();
+  await expect(page.locator('#connected')).toContainText('DeepSeek is connected but idle.');
+  await idea(page).fill('A private idea');
+  await expect(page.locator('#plan')).toContainText('write the script');
+  await create(page);
+  await made(page);
+  expect(online).toHaveLength(before);
+  expect(local).toEqual([expect.stringContaining('A private idea')]);
+  await press(page, 'Change the words');
+  await expect(idea(page)).toHaveValue('The local story.');
+});
+
+for (const when of ['before Create', 'while music is opening']) {
+  test(`an opening recording counts as a script when chosen ${when}`, async ({ page }) => {
+    await start(page, { path: board('Paper'), text: 'My first line' });
+    await page.evaluate(() => {
+      const decode = OfflineAudioContext.prototype.decodeAudioData;
+      window.release = [];
+      OfflineAudioContext.prototype.decodeAudioData = async function (...args) {
+        await new Promise((resolve) => window.release.push(resolve));
+        return decode.apply(this, args);
+      };
+    });
+    if (when === 'while music is opening') {
+      await page.locator('#musicfile').setInputFiles('tests/audio/spoken.wav');
+      await page.waitForFunction(() => window.release.length === 1);
+      await create(page);
+    }
+    await page.locator('#ownfile').setInputFiles('public/voices/af_bella.mp3');
+    if (when === 'before Create') await create(page);
+    else {
+      await page.evaluate(() => window.release.shift()());
+      await expect(page.locator('#music')).toHaveValue('own');
+    }
+    await page.waitForFunction(() => window.release.length === 1);
+    await page.evaluate(() => window.release.shift()());
+    await expect(page.locator('#voicenote')).toContainText('af_bella');
+    await expect(dialog(page)).toBeHidden();
+    await made(page);
+  });
+}

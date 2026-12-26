@@ -107,7 +107,7 @@
                       </div>
                     </div>
                     <p id="connected" hidden>
-                      <span></span> writes your scripts.
+                      <span></span>
                       <button class="link" id="disconnect" type="button">Disconnect</button>
                     </p>
                   </details>
@@ -330,6 +330,10 @@
         </li>
         <li>
           Wait until the app opens. Then open this video there, with your words and the style.
+          <details>
+            <summary>Does the app address show a different port?</summary>
+            <label>Use the number after localhost: <select id="app-port"></select></label>
+          </details>
           <a id="open-there" class="mid quiet" href="http://localhost:4321/" target="_blank" rel="noopener"
             >Open this video there</a
           >
@@ -389,7 +393,7 @@
         </ol>
         <button class="mid quiet" id="use" type="button">Create video with this script</button>
       </details>
-      <p class="hint">
+      <p class="hint" id="writer-privacy">
         Your idea goes straight from your browser to the service you choose. We never see it or your key.
       </p>
     </dialog>

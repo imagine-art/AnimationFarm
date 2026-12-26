@@ -39,7 +39,7 @@ async function open(page) {
       return start.apply(this, args);
     };
   });
-  await page.goto(board());
+  await page.goto(board('Paper')); // Firefox can start without WebGL on the test runner.
   await page.waitForFunction(() => window.ready);
   await useVoice(page, '');
   await idea(page).fill('It is what it is. That was all of it.'); // no pictures, so no other sounds
@@ -130,7 +130,7 @@ test('a file that cannot be used says why, and the music from before stays', asy
   await expect(page.locator('#export-music')).toHaveText('Quest');
 });
 
-test('Create video waits for a track that is still being opened', async ({ page }) => {
+async function createWhileOpeningMusic(page) {
   await page.addInitScript(() => {
     const decode = OfflineAudioContext.prototype.decodeAudioData;
     const held = new Promise((done) => (window.letGo = done));
@@ -143,6 +143,19 @@ test('Create video waits for a track that is still being opened', async ({ page 
   await pick(page, SONG);
   await expect(note(page)).toHaveText('Opening your music');
   await button(page, 'Create video').click();
+}
+
+test('a pending Create does not interrupt the recorder', async ({ page }) => {
+  await createWhileOpeningMusic(page);
+  await page.locator('#record-voice').click();
+  await page.evaluate(() => window.letGo());
+  await expect(menu(page)).toHaveValue('own');
+  await expect(page.locator('#record-dialog')).toBeVisible();
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'write');
+});
+
+test('Create video waits for a track that is still being opened', async ({ page }) => {
+  await createWhileOpeningMusic(page);
   await page.waitForTimeout(500);
   await expect(button(page, 'Save video')).toBeHidden();
   await page.evaluate(() => window.letGo());
@@ -239,4 +252,15 @@ plain.describe('mix', () => {
       expect(heard.end).toBeLessThan(0.01);
     },
   );
+});
+
+test('every browser: reloading with an unavailable local track still opens the editor', async ({ page }) => {
+  const errors = watch(page);
+  await open(page);
+  await page.locator('#musicfile').setInputFiles(SONG);
+  await expect(menu(page)).toHaveValue('own');
+  await page.reload();
+  await page.waitForFunction(() => window.ready);
+  await expect(menu(page)).toHaveValue('auto');
+  expect(errors).toEqual([]);
 });
