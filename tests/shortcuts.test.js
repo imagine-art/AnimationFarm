@@ -41,6 +41,25 @@ test('one shortcut, one pin, and both go away again', async (t) => {
   assert.deepEqual(fs.readdirSync(places.apps), []);
 });
 
+// Somebody who runs local/setup.mjs from the ZIP has no data folder until the writer is downloaded.
+test('the shortcut can be added and removed before the data folder exists', async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'no data '));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const home = path.join(root, 'not there', 'AnimationFarm');
+  const places = { desktop: path.join(root, 'Desktop'), apps: path.join(root, 'Apps') };
+  for (const folder of Object.values(places)) fs.mkdirSync(folder);
+  if (process.platform === 'darwin') {
+    places.dock = path.join(root, 'bar.plist');
+    fs.writeFileSync(places.dock, '<plist version="1.0"><dict><key>persistent-apps</key><array/></dict></plist>');
+  }
+  await addShortcuts({ places, home, node: process.execPath, app: path.resolve('.') });
+  assert.equal(fs.readdirSync(places.apps).length, 1);
+  fs.rmSync(home, { recursive: true, force: true });
+  await removeShortcuts({ places, home });
+  assert.deepEqual(fs.readdirSync(places.desktop), []);
+  assert.deepEqual(fs.readdirSync(places.apps), []);
+});
+
 test('both commands bring the same Node.js, and nothing runs when only a part of the file arrives', () => {
   const [sh, ps] = ['sh', 'ps1'].map((end) => fs.readFileSync(`public/install.${end}`, 'utf8'));
   assert.equal(/^NODE=(v22\.\d+\.\d+)$/m.exec(sh)[1], /\$version = '(v[\d.]+)'/.exec(ps)[1]);

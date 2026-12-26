@@ -91,7 +91,7 @@ export async function useRecording(folder, recording) {
     for (const [k, text] of words.entries()) {
       if (!part) parts.push((part = { line: i, who: line.who ?? null, words: [], weight: 0 }));
       part.words.push(text); part.weight += weight(text);
-      if (/[.!?;:,\u060c\u061b\u061f\u06d4\u2026]["'\u201d\u2019)]?$/.test(text) || k === words.length - 1) { part.strong = k === words.length - 1 || !/[,\u060c]/.test(text.slice(-2)); part = null; }
+      if (/[.!?;:,\u060c\u061b\u061f\u06d4\u0964\u0965\u2026]["'\u201d\u2019)]?$/.test(text) || k === words.length - 1) { part.strong = k === words.length - 1 || !/[,\u060c]/.test(text.slice(-2)); part = null; }
     }
   });
   const words = [];
