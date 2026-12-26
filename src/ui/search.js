@@ -69,7 +69,7 @@ export function startSearch({ front, words: before }) {
     panel.hidden = !parts.length;
     field.setAttribute('aria-expanded', String(!panel.hidden));
     field.removeAttribute('aria-activedescendant');
-    if (words) $('#heard').textContent = options.length ? `${options.length - 1} results` : 'Nothing found';
+    if (words) $('#heard').textContent = options.length ? count(options.length - 1, 'result') : 'Nothing found';
   }
   function results(words) {
     const { categories, creators } = reel.find({ words, ...known, most: MOST });
@@ -82,11 +82,12 @@ export function startSearch({ front, words: before }) {
     ];
   }
   function start() {
-    const ids = new Set(reel.recent().map((item) => item.id));
-    const again = [
-      ...known.categories.filter(({ id }) => ids.has(id)).map(ofCategory),
-      ...known.creators.filter(({ id }) => ids.has(id)).map(ofCreator),
-    ];
+    const recent = reel.recent(); // the latest first
+    const ids = new Set(recent.map((item) => item.id));
+    const again = recent.flatMap(({ id }) => [
+      ...known.categories.filter((category) => category.id === id).map(ofCategory),
+      ...known.creators.filter((creator) => creator.id === id).map(ofCreator),
+    ]);
     return [
       ...group('Recently opened', again.slice(0, 4)),
       ...group(
