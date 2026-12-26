@@ -39,7 +39,7 @@ const from = Number(option('--from') ?? -9999);
 const to = Number(option('--to') ?? 9999);
 let rows = (await table(slug)).filter((r) => /^[A-Z]{3}$/.test(r.code) && r.value !== null && r.year >= from && r.year <= to);
 if (option('--codes')) {
-  const codes = option('--codes').split(',');
+  const codes = option('--codes').toUpperCase().split(/[\s,]+/);
   rows = rows.filter((r) => codes.includes(r.code));
 }
 let limit = null;
@@ -50,6 +50,7 @@ if (option('--large')) {
   rows = rows.filter((r) => (last.get(r.code)?.value ?? 0) >= Number(least));
   limit = { chart: `https://ourworldindata.org/grapher/${other}`, least: Number(least) };
 }
+if (!rows.length) throw new Error('No numbers are left. Check --codes, --from, --to and --large. Nothing was written.');
 const { chart, columns } = await get(slug, 'metadata.json');
 const about = Object.values(columns)[0];
 const countries = {};
