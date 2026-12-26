@@ -13,7 +13,9 @@ export function startMusic({ look }) {
   const picker = $('#musicfile');
   const other = $('#othertrack');
   let current;
-  let used = menu.value; // the choice in use. The menu goes back to it when no file is chosen
+  // The choice in use. The menu goes back to it when no file is chosen.
+  // Firefox can bring back "own" after a reload, without the file.
+  let used = menu.value === OWN ? 'auto' : menu.value;
   let track; // the person's own: { audio, name }
   let turn = 0;
   let opened = true; // a promise while a file is being opened. It answers whether that worked
