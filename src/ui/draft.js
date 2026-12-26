@@ -147,22 +147,25 @@ export async function startDraft({ box, music, captions, resume }) {
     }
   }
 
+  // Written only while leaving the page; the next load reads and removes it.
+  function stash() {
+    if (skip()) return;
+    try {
+      const state = snapshot();
+      if (state.script) {
+        clearClearedMark();
+        writeLive(reel.draftOf(state));
+      } else {
+        writeLive(null);
+        markCleared();
+      }
+    } catch {
+      // ignore; IDB path still runs
+    }
+  }
+
   function soon() {
     if (restoring) return; // ignore events fired by the restore itself
-    if (!skip()) {
-      try {
-        const state = snapshot();
-        if (state.script) {
-          clearClearedMark();
-          writeLive(reel.draftOf(state));
-        } else {
-          writeLive(null);
-          markCleared();
-        }
-      } catch {
-        // ignore; IDB path still runs
-      }
-    }
     clearTimeout(timer);
     if (!skip() && !box.script) {
       save(); // clear durable IDB immediately; no debounce race on reload
@@ -189,13 +192,16 @@ export async function startDraft({ box, music, captions, resume }) {
 
   addEventListener('pagehide', () => {
     clearTimeout(timer);
+    stash();
     save();
   });
 
   // bfcache (Back button) returns the document without running startDraft:
   // consume any leftover LIVE_KEY so leftovers checks stay empty.
   addEventListener('pageshow', (event) => {
-    if (event.persisted) readLive();
+    if (!event.persisted) return;
+    readLive();
+    wasCleared();
   });
 
   await reel.cleanupDrafts();
