@@ -60,6 +60,32 @@ test('the shortcut can be added and removed before the data folder exists', asyn
   assert.deepEqual(fs.readdirSync(places.apps), []);
 });
 
+// Somebody who extracted the ZIP onto the desktop has a folder there with the name of the shortcut.
+test(
+  'on a Mac the shortcut goes beside a desktop folder with its name',
+  { skip: process.platform !== 'darwin' },
+  async (t) => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zip on desktop '));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const places = { desktop: path.join(root, 'Desktop'), apps: path.join(root, 'Apps') };
+    places.dock = path.join(root, 'bar.plist');
+    fs.writeFileSync(places.dock, '<plist version="1.0"><dict><key>persistent-apps</key><array/></dict></plist>');
+    const folder = path.join(places.desktop, 'AnimationFarm');
+    fs.mkdirSync(folder, { recursive: true });
+    fs.writeFileSync(path.join(folder, 'README.txt'), 'from the ZIP');
+    fs.mkdirSync(places.apps);
+    const home = path.join(root, 'home');
+    for (let twice = 0; twice < 2; twice++)
+      await addShortcuts({ places, home, node: process.execPath, app: path.resolve('.') });
+    const shortcut = path.join(places.desktop, 'AnimationFarm.app');
+    assert.equal(fs.readlinkSync(shortcut), path.join(places.apps, 'AnimationFarm.app'));
+    assert.deepEqual(fs.readdirSync(places.desktop).sort(), ['AnimationFarm', 'AnimationFarm.app']);
+    await removeShortcuts({ places, home });
+    assert.deepEqual(fs.readdirSync(places.desktop), ['AnimationFarm']);
+    assert.deepEqual(fs.readdirSync(folder), ['README.txt']);
+  },
+);
+
 test('both commands bring the same Node.js, and nothing runs when only a part of the file arrives', () => {
   const [sh, ps] = ['sh', 'ps1'].map((end) => fs.readFileSync(`public/install.${end}`, 'utf8'));
   assert.equal(/^NODE=(v22\.\d+\.\d+)$/m.exec(sh)[1], /\$version = '(v[\d.]+)'/.exec(ps)[1]);
