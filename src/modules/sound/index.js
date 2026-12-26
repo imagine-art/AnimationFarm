@@ -1,8 +1,11 @@
 // Job: make the sound of the reel.
-// makeMusic  In: { seconds, look, mood }   Out: AudioBuffer, or null for no music.
+// makeMusic  In: { seconds, look, mood, track }   Out: AudioBuffer, or null for no music.
+//            track is the person's own music for the mood 'own'. See own-music.js
 // mix        In: { seconds, music, voice: [{ at, audio }], effects: [{ at, kind }] }   Out: AudioBuffer at -14 LUFS
 // Both are stereo, 48 kHz. Same input, same sound.
 import { master } from './limiter.js';
+import { playFor } from './own-music.js';
+export { openOwnMusic } from './own-music.js';
 
 // Short paper and pop sounds from eydrenn/collage-motion (MIT).
 const files = import.meta.glob('../../../vendor/collage-motion/kit/sounds/*.wav', {
@@ -47,8 +50,10 @@ export async function mix({ seconds, music, voice = [], effects: list = [] }) {
   return out;
 }
 
-export async function makeMusic({ seconds, look, mood = 'auto' }) {
+export async function makeMusic({ seconds, look, mood = 'auto', track }) {
   if (mood === 'none') return null;
+  if (mood === 'own' && track) return playFor(track, seconds);
+  if (mood === 'own') mood = 'auto';
   if (mood === 'auto') mood = look === 'pixel' ? 'quest' : 'curious';
   const rate = 48000;
   const M = {

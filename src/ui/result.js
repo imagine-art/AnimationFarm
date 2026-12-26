@@ -38,7 +38,7 @@ export function startResult({ box, voice, video, music, captions, writer }) {
     look: film ? 'film' : look,
     clips,
     film,
-    mood: music.mood,
+    ...music.chosen,
     endLine: $('#endline').checked,
     captions: captions.chosen,
   });
@@ -196,7 +196,7 @@ export function startResult({ box, voice, video, music, captions, writer }) {
   }
 
   // ---------- playing ----------
-  const sound = () => player.load(reel.soundtrack(board, film ? 'film' : look, clips, music.mood)).catch(console.error);
+  const sound = () => player.load(reel.soundOf(what())).catch(console.error);
   async function startPlaying() {
     const mix = (starting = sound());
     timeline.showPlaying(true);

@@ -96,8 +96,13 @@
                           <option value="calm">Calm</option>
                           <option value="quest">Quest</option>
                           <option value="none">No music</option>
-                        </select>
+                          <option value="own">Use my own music</option></select
+                        ><input id="musicfile" type="file" accept="audio/*" aria-label="Choose your music" hidden />
                         <button class="link" id="sample" type="button">Play sample</button>
+                        <p id="musicline">
+                          <span id="musicnote" role="status"></span>
+                          <button class="link" id="othertrack" type="button" hidden>Choose another file</button>
+                        </p>
                       </div>
                     </div>
                     <p id="connected" hidden>

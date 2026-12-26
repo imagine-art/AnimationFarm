@@ -92,7 +92,7 @@ Every category has a working folder. Open it on the page, file by file, or press
 
 `kit.json` names every repository, tutorial and paper that a kit builds on, with its licence, and says what was tested and what wasn't. We only copy what a licence allows. Nothing in a kit comes from the creators themselves.
 
-When the video is ready, **Watch** it, **Edit** a picture or turn off the closing credit, and **Export** it. **Voice and music** on the board lets you change the voice, use your own recording or pick other music.
+When the video is ready, **Watch** it, **Edit** a picture or turn off the closing credit, and **Export** it. **Voice and music** on the board lets you change the voice, use your own recording, or pick other music or a track of your own.
 
 ### Save the parts you need
 
@@ -134,6 +134,8 @@ To show your own photo or logo, make the video, open **Edit**, press **Change** 
 
 Reels run up to three minutes at 1080 × 1920 and 30 frames per second. The editor tries MP4 first, then WebM. If you can't save either format, try desktop Chrome. We verified MP4 export in Chrome on Linux.
 
+For your own track, choose **Use my own music** under **Music** and select an MP3, WAV or M4A up to 50 MB and 10 minutes long. A short track repeats until the video ends, and a long one stops with it. The end fades out. The editor sets the volume, so the track stays quiet under a voice. The track is gone when you load the page again. Only use music you have the right to use.
+
 Toy and Clay need WebGL 2. Try Paper if your device struggles with 3D. See [the speed tests](docs/speed.md) for timings on a laptop.
 
 ## What stays on your device?
@@ -141,6 +143,8 @@ Toy and Clay need WebGL 2. Try Paper if your device struggles with 3D. See [the 
 The app has no server of its own and no analytics. Your recording, your own pictures and your video stay on your device. The profiles and videos of creators come straight from Instagram, in its own player.
 
 **A remix link contains your script.** Anyone with it can read the words, see your look and picture changes and edit a copy. Links also keep your music setting, including **No music**. Older links use **Match the style**. Links leave out the voice choice and recording. They also leave out your own pictures, and show one of ours for that word instead. Send the saved video if you want someone else to hear your narration. A `localhost` link only works on your computer while the app is running.
+
+Your own music stays on your device too. A link leaves it out and uses **Match the style**.
 
 ### Services you can connect
 

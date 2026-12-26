@@ -39,7 +39,7 @@ export async function openOwnAudio(file) {
   level(samples, audio.sampleRate);
   return audio;
 }
-function statedLength(file) {
+export function statedLength(file) {
   return new Promise((done) => {
     const url = URL.createObjectURL(file);
     const player = new Audio();

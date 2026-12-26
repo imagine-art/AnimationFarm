@@ -209,7 +209,8 @@ summary:hover {
   font: inherit;
   font-size: 15px;
 }
-#voiceline {
+#voiceline,
+#musicline {
   grid-column: 1 / -1;
   margin: 0;
   color: var(--muted);
