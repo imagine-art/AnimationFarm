@@ -92,6 +92,7 @@ const mac = {
     const shortcut = path.join(desktop, name);
     if (fs.lstatSync(shortcut, { throwIfNoEntry: false })?.isSymbolicLink()) fs.rmSync(shortcut);
     fs.rmSync(path.join(apps, `${name}.app`), { recursive: true, force: true });
+    fs.mkdirSync(home, { recursive: true }); // somebody who set up the ZIP may not have this folder yet
     const copy = path.join(home, 'dock.plist');
     await run('defaults', ['export', dock, copy]);
     await run('plutil', ['-convert', 'xml1', copy]);
@@ -129,6 +130,7 @@ $link.Save()`;
 const windows = {
   places: async () => ({ desktop: await folderOf('Desktop'), apps: await folderOf('Programs') }),
   async add({ home, node, app, desktop, apps }) {
+    fs.mkdirSync(home, { recursive: true }); // the ZIP runs from a folder of its own, so this one may not be there
     const icon = path.join(home, 'icon.ico');
     fs.writeFileSync(icon, icoOf(fs.readFileSync(path.join(app, 'local/icon-256.png'))));
     for (const folder of [desktop, apps]) {
