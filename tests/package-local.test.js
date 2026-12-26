@@ -6,14 +6,19 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-// Use PowerShell's built-in ZIP extraction on Windows.
+// Windows PowerShell may load an Expand-Archive module that requires a newer .NET.
+// The destination is new, so the two-argument .NET extractor is enough.
 function extractZip(file, destination) {
   if (process.platform === 'win32') {
     execFileSync('powershell.exe', [
       '-NoProfile',
       '-NonInteractive',
       '-Command',
-      'Expand-Archive -LiteralPath $env:AF_ZIP -DestinationPath $env:AF_DEST -Force',
+      [
+        "$ErrorActionPreference = 'Stop'",
+        'Add-Type -AssemblyName System.IO.Compression.FileSystem',
+        '[System.IO.Compression.ZipFile]::ExtractToDirectory($env:AF_ZIP, $env:AF_DEST)',
+      ].join('; '),
     ], {
       env: {
         ...process.env,
