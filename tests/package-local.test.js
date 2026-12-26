@@ -55,7 +55,7 @@ test(
   'the Pages download runs from a folder with spaces and includes editable source without private files',
   async (t) => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'local edition '));
-    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 }));
     for (const dir of ['dist/assets', 'pages', 'local']) fs.mkdirSync(path.join(root, dir), { recursive: true });
     fs.cpSync('local', path.join(root, 'local'), { recursive: true });
     fs.writeFileSync(path.join(root, 'dist/index.html'), 'local app');
@@ -187,13 +187,16 @@ test(
       cwd: app,
       env: { ...process.env, NO_OPEN: '1', PORT: '0' },
     });
+    const closed = once(server, 'close');
     try {
       const [first] = await once(server.stdout, 'data', { signal: AbortSignal.timeout(5000) });
       const url = String(first).match(/http:\/\/localhost:\d+\//)[0];
       assert.equal(await (await fetch(url)).text(), 'local app');
       assert.equal(await (await fetch(url + 'assets/test.js')).text(), 'local asset');
     } finally {
+      // Windows holds the app directory until the server has actually exited.
       server.kill();
+      await closed;
     }
   },
 );
