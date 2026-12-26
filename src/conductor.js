@@ -142,10 +142,7 @@ export function readDraft(value) {
   return board && picturesIn(board.scenes).every(hasPicture) ? board : null;
 }
 
-// Only the pictures that the person changed go into the link. The rest follows from the words.
-// A picture of their own stays on their device. The link has the picture that the words give instead.
-// With start, the link opens the editor instead of playing the reel.
-// The pictures the person changed, relative to what the words give.
+// Only the pictures the person changed go into a link or draft; their own stay on their device.
 const draftTools = {
   makeBoard,
   isOwnName,
@@ -198,15 +195,12 @@ export const { remove: clearDraft, cleanup: cleanupDrafts, read: draft, write: k
 
 export const styleOf = async ({ kind, id }) => (await (kind === 'creator' ? openCreator(id) : openCategory(id))).style;
 
-// Who makes the pictures of a style: one of our looks, 'film' for a video model, or null when nobody can yet.
-// In: a recipe, or a category from the front file
 export function makerOf({ pictures = [], renderer }) {
   const look = renderer?.id ?? renderer;
   if (Object.hasOwn(TURN, look ?? '') && canDraw(look)) return look;
   return pictures.includes('generated') ? 'film' : null;
 }
 export const planOf = (work) => route({ ...work, canDraw: ![null, 'film'].includes(makerOf(work.recipe)) });
-// The part of an address that brings words along to the board. The rest of the address says whose style it is.
 export const startLink = ({ script, look }) =>
   makeLink({
     script,
