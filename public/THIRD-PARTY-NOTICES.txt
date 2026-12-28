@@ -311,6 +311,15 @@ person makes a reel with a built-in voice. The short voice samples in voices/ we
 Apache License 2.0. The full text is in the next section.
 
 ==============================================================================
+Whisper tiny speech recognition model, with word times
+https://huggingface.co/openai/whisper-tiny and https://huggingface.co/onnx-community/whisper-tiny_timestamped
+The model is not part of this site. The browser downloads it from Hugging Face when a person uses their own
+recording, so that the captions follow the words they said.
+==============================================================================
+
+Apache License 2.0. The full text is in the next section.
+
+==============================================================================
 ImagineArt JavaScript SDK 0.1.0
 https://github.com/imagine-art/imagine-js
 Makes the AI video clips with the account of the person using the page.

@@ -47,6 +47,7 @@ test('the public site makes, saves and remixes reels without an account or a voi
   await context.route(/^https?:/, (route) => {
     const url = new URL(route.request().url());
     if (url.host === 'www.instagram.com') return route.fallback();
+    if (/\/listen[^/]*\.js$/.test(url.pathname)) return route.fallback(); // hearing a recording is in listen.spec.js
     if (url.origin === origin && !/^\/(local\/|headtts\/|cores-worker\.js)/.test(url.pathname)) return route.continue();
     issues.push(url.href);
     return route.abort();

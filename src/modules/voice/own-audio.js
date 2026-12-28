@@ -2,6 +2,8 @@
 // openOwnAudio   In: File   Out: AudioBuffer with one channel. Fails with AUDIO_TOO_BIG, AUDIO_TOO_LONG or AUDIO_UNREADABLE
 // alignOwnAudio  In: { audio, lines }   Out: one clip for each line. They follow each other without a gap, so they are `joined`.
 //                There are fewer clips than lines when the recording is much too short for the script.
+//                Once listen.js has heard the recording, the lines and words go by the heard words. See heard.js
+import { byWords, heardIn } from './heard.js';
 
 const RATE = 48000;
 const BIGGEST = 50 * 1024 * 1024; // bytes
@@ -57,8 +59,11 @@ export function statedLength(file) {
 }
 
 export function alignOwnAudio({ audio, lines }) {
-  const samples = audio.getChannelData(0);
-  return cutRecording({ samples, rate: audio.sampleRate, lines }).map(({ from, to, words }) => {
+  const [samples, rate] = [audio.getChannelData(0), audio.sampleRate];
+  const guessed = cutRecording({ samples, rate, lines });
+  const [heard, length] = [heardIn(audio), samples.length];
+  const timed = heard && byWords({ guessed, lines, heard, rate, length, pauses: pausesIn(samples, rate) });
+  return (timed ?? guessed).map(({ from, to, words }) => {
     const part = new AudioBuffer({ length: to - from, sampleRate: audio.sampleRate, numberOfChannels: 1 });
     part.copyToChannel(samples.subarray(from, to), 0);
     return { audio: part, words, joined: true };
@@ -110,6 +115,19 @@ export function cutRecording({ samples, rate, lines }) {
     }));
     return { from, to: sample(b), words };
   });
+}
+
+// The quiet parts of a recording, in seconds: before the talking, every pause in it, and after it. [[from, to]]
+export function pausesIn(samples, rate) {
+  const [step, talk] = [Math.round(rate * STEP) / rate, talking(powers(samples, rate))];
+  const inside = talk.flatMap((n, p) =>
+    p && n - talk[p - 1] > PAUSE / STEP ? [[(talk[p - 1] + 1) * step, n * step]] : [],
+  );
+  return [
+    [0, talk[0] * step],
+    ...inside,
+    [Math.min(samples.length / rate, (talk.at(-1) + 1) * step), samples.length / rate],
+  ];
 }
 
 // The numbers of the steps with a voice in them. Pauses of 0.18 seconds or more are left out, shorter ones belong to the words.

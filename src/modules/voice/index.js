@@ -6,6 +6,7 @@
 //           Fails with the code VOICE_FAILED or VOICEBOX_CLOSED
 // canRead   In: { text, voice }   Out: false when the voice does not know the language
 // openOwnAudio, alignOwnAudio   the person's own recording instead of a voice. See own-audio.js
+// listen   hears that recording, so that its captions follow the words. See listen.js
 // statedLength   In: File   Out: how many seconds an audio file says it lasts, or 0. It does not open the whole file
 // It does not know what a scene is, or where the sound goes.
 import { speakLocal, voicesLocal } from './local.js';
@@ -13,6 +14,8 @@ import { isKnownSilent } from './silent-chip.js';
 import { trim } from './trim.js';
 export { canRead } from './can-read.js';
 export { alignOwnAudio, openOwnAudio, statedLength } from './own-audio.js';
+// Loaded when it is needed, as the built-in voice is, because it starts a worker that imports the model library.
+export const listen = async (...args) => (await import('./listen.js')).listen(...args);
 
 const BUILTIN = [
   { kind: 'builtin', id: 'af_bella', name: 'Bella' },

@@ -59,6 +59,21 @@ In an earlier build we timed three sentences from pressing **Create video** to h
 
 We also ran Bella on three sentences in the extracted local edition. With the large model cached, the page reported the reel ready after 122 seconds. Chrome started three WebAssembly workers for the model. Several other browser tests were running on the same laptop throughout this run.
 
+## Listening to your own recording
+
+When you use your own audio or a recorded take, a small speech recognition model hears it, so that each caption starts with the words you said. The browser gets the runtime from jsDelivr, as for the voices, and about 41 MB of model files from Hugging Face. It keeps them in the same cache. The model runs on the processor in a background worker, and the recording stays on your device.
+
+We measured the web build in headless Chrome on a Linux cloud machine with 4 processor cores, with an empty cache and a fast connection. Each recording was measured once, from choosing the file to the note saying that the captions follow your words.
+
+| Recording                      | Time, including the download |
+| ------------------------------ | ---------------------------: |
+| 15 seconds, the coffee reel    |                         10 s |
+| 31 seconds, coffee and octopus |                         17 s |
+
+A recording longer than 28 seconds is heard in parts. Each part ends in the quietest moment, so that no word is cut in two. If listening makes no progress for three minutes, or the model hears too little of the script, the editor uses its estimate from pauses and word lengths.
+
+The model's word times can run late. On these recordings they were about 0.4 seconds behind the voice. The editor measures that from the pauses in the recording and puts each scene change in the pause before its line, as before.
+
 ## Not measured
 
 - A computer where Chrome offers WebGPU. The people who made the voice library measured 0.21 seconds of work for one second of speech there. We have not checked that ourselves.

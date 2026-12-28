@@ -39,9 +39,15 @@ export const noInstagram = (context) =>
   context.route(`${INSTAGRAM}**`, (route) =>
     route.fulfill({ contentType: 'text/html', body: '<title>Instagram</title>' }),
   );
+// The editor listens to someone's own recording with a 41 MB model. Here it hears nothing, so a recording keeps its
+// estimated captions, unless a test routes the listener itself, as tests/listen.spec.js does.
+const NOTHING = "export const listen = () => Promise.reject(new Error('The tests do not listen'));";
+export const deaf = (context) =>
+  context.route(/\/listen[^/]*\.js/, (route) => route.fulfill({ contentType: 'text/javascript', body: NOTHING }));
 export const test = base.extend({
   context: async ({ context }, use) => {
     await noInstagram(context);
+    await deaf(context);
     await use(context);
   },
 });

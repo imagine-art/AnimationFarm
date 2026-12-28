@@ -8,6 +8,9 @@ const COMMAND = 'node local/server.mjs';
 const DEMO = location.protocol === 'file:'; // the one-file demo from vite.demo.config.js
 
 const OWN = 'own';
+// What the note adds while the editor listens to someone's own audio, and once it has. Otherwise the captions are timed
+// from the pauses, as before.
+const HEARD = { listening: ' Timing the captions to your words.', done: ' The captions follow your words.' };
 const short = (name) => (name.length > 34 ? `${name.slice(0, 20)}…${name.slice(-12)}` : name);
 
 export function startVoice({ script, onChange, beforeRecord }) {
@@ -22,6 +25,9 @@ export function startVoice({ script, onChange, beforeRecord }) {
   let turn = 0;
   let problem = ''; // why the last file cannot be used. It stays until something else is chosen
   let opened = true; // a promise while a file is being opened. It answers whether that worked
+  let listening = null; // a promise while someone's own audio is being heard, so that the captions follow its words
+  let follow = () => {}; // who wants to see how far that got
+  let far = 0; // how far it got, from 0 to 1
 
   const chosen = () => choices.get(used);
   // These short clips come from our example reels. No model is needed to hear a voice.
@@ -67,7 +73,8 @@ export function startVoice({ script, onChange, beforeRecord }) {
     $('#otherfile').hidden = voice?.kind !== OWN;
     if (opened !== true) note.textContent = 'Opening your file';
     else if (problem) note.textContent = problem;
-    else if (voice?.kind === OWN) note.replaceChildren('Your reel uses ', element('bdi', {}, voice.name), '.');
+    else if (voice?.kind === OWN)
+      note.replaceChildren('Your reel uses ', element('bdi', {}, voice.name), '.', HEARD[voice.heard] ?? '');
     else if (voice && !reel.canRead({ text: script(), voice })) note.textContent = wordsFor({ code: 'NOT_ENGLISH' });
     else if (voice?.kind === 'builtin') {
       if (!able.megabytes) return (note.textContent = 'Free.');
@@ -111,6 +118,7 @@ export function startVoice({ script, onChange, beforeRecord }) {
         touched = true;
         choices.set(OWN, { kind: OWN, audio, name: 'your recording' });
         use(OWN);
+        hear(choices.get(OWN));
       },
     });
   }
@@ -133,6 +141,7 @@ export function startVoice({ script, onChange, beforeRecord }) {
         if (mine !== turn) return false;
         choices.set(OWN, { kind: OWN, audio, name: short(file.name) });
         use(OWN);
+        hear(choices.get(OWN));
         return true;
       },
       (error) => {
@@ -147,6 +156,26 @@ export function startVoice({ script, onChange, beforeRecord }) {
     );
     explain();
     document.dispatchEvent(new Event('voiceopening'));
+  }
+  // The editor listens on the device. Until it has heard the words, or when it can't, the captions are estimated.
+  function hear(own) {
+    own.heard = 'listening';
+    far = 0;
+    const done = reel
+      .listen(own.audio, { onProgress: (k) => chosen() === own && follow((far = k)) })
+      .then(
+        () => (own.heard = 'done'),
+        (error) => {
+          console.warn('The captions are timed from the pauses:', error.code ?? error.message);
+          own.heard = undefined;
+        },
+      )
+      .then(() => {
+        if (listening === done) [listening, follow] = [null, () => {}];
+        if (chosen() === own) onChange(); // the board follows the heard words. This also calls explain()
+      });
+    listening = done;
+    explain();
   }
   picker.addEventListener('change', () => {
     open(picker.files[0]);
@@ -208,6 +237,13 @@ export function startVoice({ script, onChange, beforeRecord }) {
     // Wait for this before using `chosen`. False when a file that was just chosen cannot be used.
     get opened() {
       return opened;
+    },
+    // A promise while someone's own audio is being heard, otherwise null. onProgress hears how far it got, from 0 to 1.
+    heard(onProgress) {
+      if (chosen()?.kind !== OWN || !listening) return null;
+      follow = onProgress;
+      onProgress(far);
+      return listening;
     },
   };
 }

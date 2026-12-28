@@ -8,7 +8,7 @@ import { LOOKS, startBox } from './ui/box.js';
 import { startDraft } from './ui/draft.js';
 import { allowCores, watchForTouch } from './ui/cores.js';
 import { startDesktop } from './ui/desktop.js';
-import { $, show } from './ui/page.js';
+import { $, announceProgress, screen, show } from './ui/page.js';
 import { startResult } from './ui/result.js';
 import { startShell } from './ui/shell.js';
 import { startSource } from './ui/source.js';
@@ -60,7 +60,23 @@ async function create() {
   if (plan.engineOf('clip') && !video.ready) return video.open();
   const writes = plan.engineOf('write');
   if (writes && !writer.canUse(writes)) return writer.open();
+  if (!(await heard(mine))) return;
   result.make({ write: writes });
+}
+// Someone's own audio is heard before the reel is made, so that the captions follow its words. If that fails, they are
+// estimated. Answers false when somebody pressed Create again, Stop, or left in the meantime.
+async function heard(mine) {
+  const words = 'Listening to your recording';
+  const listening = voice.heard((k) => {
+    $('#say').textContent = `${words} ${Math.round(k * 100)}%`;
+    announceProgress(words, k);
+  });
+  if (!listening) return true;
+  show('making');
+  $('#stop').hidden = false; // the editor keeps listening, and the captions follow the words next time
+  await listening;
+  $('#stop').hidden = true;
+  return mine === creation && screen() === 'making';
 }
 
 // Somebody wrote the words on the homepage. The address is cleared, so that loading the page again doesn't undo later

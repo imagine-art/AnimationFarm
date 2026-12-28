@@ -20,6 +20,8 @@ const inlinePublic = {
   enforce: 'pre',
   load(id) {
     if (id.endsWith('modules/voice/builtin.js')) return 'export const open = () => {};'; // no voice in the demo
+    const deaf = "export const listen = () => Promise.reject(new Error('The demo does not listen'));";
+    if (id.endsWith('modules/voice/listen.js')) return deaf; // nor a model that hears someone's own audio
     if (id.endsWith('src/ui/shell.js')) return 'export const startShell = async () => {};'; // and no directory
   },
   transform(code, id) {
