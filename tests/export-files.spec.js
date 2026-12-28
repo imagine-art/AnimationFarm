@@ -182,3 +182,18 @@ test('saving captions and video does not cancel a requested voice file', async (
   expect(await (await voice).failure()).toBeNull();
   expect(await (await video).failure()).toBeNull();
 });
+
+// Reads the name that the page asks for. Chrome on a Linux without a UTF-8 language replaces such a name with its own.
+test('files of a Russian script are named after it', async ({ page }) => {
+  await page.addInitScript(() => {
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      window.savedAs = this.download;
+      click.call(this);
+    };
+  });
+  await open(page, 'Почему кофе бодрит нас? Мозг устал.');
+  await showExport(page);
+  await page.locator('#script-txt').click();
+  await expect.poll(() => page.evaluate(() => window.savedAs)).toBe('animationfarm-почему-кофе-бодрит-нас.txt');
+});

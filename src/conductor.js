@@ -21,6 +21,8 @@ import {
 import { carryPictures, checkBoard, cuePictures, LIMITS, planScenes, putPicture } from './modules/plan/index.js';
 import { fitLines, isIdea, linesOf } from './modules/plan/lines.js';
 import { route } from './modules/route/index.js';
+import { fileName } from './modules/save/name.js';
+export { fileName };
 import { storyboard } from './modules/save/storyboard.js';
 import { fromLink, toLink } from './modules/share/index.js';
 import { makeMusic, mix, openOwnMusic as openMusic } from './modules/sound/index.js';
@@ -271,7 +273,7 @@ export async function saveStoryboard({ board, look, film, signal, onProgress }) 
   return storyboard({ board, ...FRAME, drawFrame, signal, onProgress }).finally(() => reader?.close());
 }
 
-// Answers { blob, name }. The name comes from the first words, with plain letters only.
+// Answers { blob, name }. The name comes from the first words.
 export async function saveReel({ board, look, clips, mood, track, film, endLine, captions, onProgress, signal }) {
   const [{ saveVideo }, audio] = await Promise.all([
     import('./modules/save/index.js'),
@@ -292,11 +294,4 @@ export async function saveReel({ board, look, clips, mood, track, film, endLine,
     signal,
   });
   return { blob, name: `${fileName(board.scenes[0].line)}.${extension}` };
-}
-export function fileName(line) {
-  const plain = line
-    .normalize('NFKD')
-    .toLowerCase()
-    .replace(/[\u0300-\u036f'’]/g, '');
-  return ['animationfarm', ...(plain.match(/[a-z0-9]+/g)?.slice(0, 4) ?? [])].join('-');
 }
