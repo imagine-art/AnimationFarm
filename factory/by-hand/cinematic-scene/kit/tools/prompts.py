@@ -103,10 +103,12 @@ def write(film):
             out += [f"**{name}**", "", "```text", f"Empty place, nobody in it. {text} {tail}", "```", ""]
     out += ["## 3. The shots", "", "For each shot: make the still first. Go on to the clip only when the still is right, because a still costs much less.", ""]
     for i, shot in enumerate(film["shots"], 1):
-        who = " ".join(people[n] for n in shot.get("who", []))
+        who = " ".join(people.get(n, "") for n in shot.get("who", []))
         where = places.get(shot.get("place"), "")
-        still = f"{shot['size'][0].upper()}{shot['size'][1:]}. {shot.get('starts', '')} {who} {where} {shot['light']} {tail}"
-        clip = f"{shot['action']} {shot.get('air', '')} {shot['camera']} {shot['light']} At the end: {shot['ends']}"
+        size = shot.get("size", "")
+        ends = f" At the end: {shot['ends']}" if shot.get("ends") else ""  # check() asks for a missing one
+        still = f"{size[:1].upper()}{size[1:]}. {shot.get('starts', '')} {who} {where} {shot.get('light', '')} {tail}"
+        clip = f"{shot['action']} {shot.get('air', '')} {shot.get('camera', '')} {shot.get('light', '')}{ends}"
         refs = ", ".join([*(f"the master picture of {n}" for n in shot.get("who", [])), *([f"the master picture of {shot['place']}"] if shot.get("place") else [])]) or "none"
         out += [f"### {shot['name']} ({shot['seconds']} s)", "", f"Reference pictures: {refs}.", ""]
         if shot.get("join") == "continue":
