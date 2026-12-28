@@ -93,7 +93,7 @@ const events = story.shots.flatMap((s, i) => (s.sfx ?? []).map(([sfx, word, gain
 }));
 for (const s of timing.shots.slice(1)) events.push({ t: Math.max(0, s.start - 0.1), sfx: 'whoosh', gain: 0.16 });
 fs.writeFileSync(out('events.json'), JSON.stringify(events));
-run(python, [path.join(engine, 'core/audio/mix_master.py'), '--duration', String(timing.duration), '--bgm', story.music ?? 'docu_drone', '--bgm-gain', String(story.musicGain ?? 0.12), '--events-json', out('events.json'), '--voice', file('voice.wav'), '--out', out('mix.wav')]);
+run(python, [path.join(engine, 'core/audio/mix_master.py'), '--duration', String(timing.duration), '--bgm', story.music ?? 'docu_drone', '--bgm-gain', String(story.musicGain ?? 0.12), '--events-json', out('events.json'), '--voice', file('voice.wav'), '--voice-offset', '0', '--out', out('mix.wav')]);
 const video = out(`${story.id}${has('draft') ? '-draft' : ''}.mp4`);
 run('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(frames, '%05d.jpg'), '-i', out('mix.wav'), '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', video]);
 console.log(video);

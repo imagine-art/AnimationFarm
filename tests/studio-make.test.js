@@ -10,9 +10,22 @@ import test from 'node:test';
 const HAND = path.resolve(import.meta.dirname, '../factory/by-hand');
 const KITS = ['3d-explainer', 'toy-world-explainer'];
 
+const MASTER = path.resolve(import.meta.dirname, '../factory/shared/explainer-engine/core/audio');
+const MIX = `
+import sys
+from unittest.mock import MagicMock
+for name in ("numpy", "scipy", "synth_audio"):
+    sys.modules[name] = MagicMock()
+sys.path.insert(0, sys.argv.pop(1))
+import mix_master
+mix_master.build_master_mix = lambda **options: print("offset", options["voice_offset"]) or {}
+mix_master.main()
+`;
+
 const PYTHON = `#!${process.execPath}
 const fs = require('node:fs');
 const [script, project, flag] = process.argv.slice(2);
+if (script.endsWith('mix_master.py')) fs.writeFileSync(process.env.MIX, JSON.stringify(process.argv.slice(3)));
 if (script.endsWith('voice.py')) {
   const story = JSON.parse(fs.readFileSync(project + '/story.json', 'utf8'));
   let at = 0;
@@ -60,6 +73,7 @@ function project(t, kit, says) {
         ...process.env,
         RUN: String(++count),
         PYTHON: path.join(root, 'bin/python'),
+        MIX: path.join(root, 'film/mix.json'),
         PATH: `${path.join(root, 'bin')}${path.delimiter}${process.env.PATH}`,
       },
     });
@@ -70,6 +84,18 @@ function project(t, kit, says) {
   };
   return { write, run, read, frames };
 }
+
+test('the mixer takes the start of the voice from the command line', (t) => {
+  if (spawnSync('python3', ['-c', '']).status !== 0) return t.skip('needs python3');
+  const offset = (...options) => {
+    const args = ['-B', '-c', MIX, MASTER, '--duration', '4', '--voice', 'voice.wav', '--out', 'mix.wav', ...options];
+    const { stdout, stderr } = spawnSync('python3', args, { encoding: 'utf8' });
+    assert.match(stdout, /offset/, stderr);
+    return Number(stdout.match(/offset ([\d.]+)/)[1]);
+  };
+  assert.equal(offset('--voice-offset', '0'), 0);
+  assert.equal(offset(), 0.25, 'films that count on the pause keep it');
+});
 
 for (const kit of KITS) {
   const posix = { skip: process.platform === 'win32' };
@@ -90,6 +116,15 @@ for (const kit of KITS) {
     assert.equal(run('--own').status, 0);
     assert.equal(run().status, 0);
     assert.equal(read('voice.wav'), 'own');
+  });
+
+  test(`${kit}: the voice starts where the pictures expect it`, posix, (t) => {
+    const { run, read } = project(t, kit, ['one two']);
+    assert.equal(run().status, 0);
+    const mix = JSON.parse(read('mix.json'));
+    // timing.json counts from the first moment of voice.wav. Any other start would move the voice behind the pictures.
+    assert.equal(mix[mix.indexOf('--voice-offset') + 1], '0');
+    assert.match(mix[mix.indexOf('--voice') + 1], /voice\.wav$/);
   });
 
   test(`${kit}: a shot name that is not in the story is refused`, posix, (t) => {
