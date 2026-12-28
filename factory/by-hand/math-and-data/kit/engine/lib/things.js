@@ -33,7 +33,10 @@ export function planThings(scenes, SHAPES) {
         things.set(id, [{ scene: i, from: { ...first, draw: 0, alpha: 0, ...now.from }, to: { draw: 1, alpha: 1, ...first } }]);
       } else {
         const { wait, over, even, from, ...rest } = before.to;
-        things.get(id).push({ scene: i, from: { ...rest, ...now?.from }, to: { ...rest, ...now, ...(hidden && !now ? { alpha: 0 } : {}) } });
+        // A scene that names a hidden thing shows it again
+        const back = now && before.gone ? { alpha: 1 } : {};
+        const gone = !now && (hidden || before.gone);
+        things.get(id).push({ scene: i, gone, from: { ...rest, ...now?.from }, to: { ...rest, ...back, ...now, ...(hidden && !now ? { alpha: 0 } : {}) } });
       }
     }
   });
