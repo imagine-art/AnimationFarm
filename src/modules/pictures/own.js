@@ -14,14 +14,29 @@ const fail = (code) => Object.assign(new Error(code), { code });
 
 export const ownPicture = (name) => own.get(name);
 export const ownPictures = () => [...own.keys()];
+export const ownPictureFile = (name) => own.get(name)?.file;
 export const isOwnName = (name) => name.startsWith(PREFIX);
+
+function nextName() {
+  let index = 1;
+  while (own.has(`${PREFIX}${index}`)) index++;
+  return `${PREFIX}${index}`;
+}
 
 export async function addOwnPicture(file) {
   if (file.size > BIGGEST) throw fail('PICTURE_TOO_BIG');
   const cut = await open(file);
-  const name = `${PREFIX}${own.size + 1}`;
-  own.set(name, { ...cut, title: file.name });
+  const name = nextName();
+  own.set(name, { ...cut, title: file.name, file });
   return name;
+}
+
+export async function restoreOwnPicture(name, file) {
+  if (!/^own-[1-9]\d*$/.test(name) || own.has(name)) return false;
+  if (file.size > BIGGEST) throw fail('PICTURE_TOO_BIG');
+  const cut = await open(file);
+  own.set(name, { ...cut, title: file.name, file });
+  return true;
 }
 
 async function open(file) {

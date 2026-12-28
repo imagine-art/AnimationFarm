@@ -27,22 +27,23 @@ import { makeMusic, mix, openOwnMusic as openMusic } from './modules/sound/index
 import { timeLines, trimToLimit } from './modules/timing/index.js';
 import { alignOwnAudio, canRead, canSpeak, openOwnAudio, speak, statedLength, voices } from './modules/voice/index.js';
 export { microphone, recordingLimit } from './modules/voice/microphone.js';
-import {
+import { pickPictures } from './modules/writer/index.js';
+
+export const FRAME = { width: W, height: H };
+export { subtitles } from './modules/save/subtitles.js';
+export { narration } from './modules/save/narration.js';
+export { addOwnPicture, ownPicture, ownPictureFile, ownAudioFile, restoreOwnPicture } from './draft-media.js';
+export {
   browserAi,
   computerAi,
   cleanAnswer,
   connect,
   finishConnect,
-  pickPictures,
   requestText,
   writeScript,
 } from './modules/writer/index.js';
-
-export const FRAME = { width: W, height: H };
-export { subtitles } from './modules/save/subtitles.js';
-export { narration } from './modules/save/narration.js';
-export { canDraw, canRead, canSpeak, cleanAnswer, openOwnAudio, prepare, requestText, sceneAt, pathsOf, voices };
-export { addOwnPicture, browserAi, computerAi, connect, finishConnect, isIdea, ownPicture, writeScript };
+export { canDraw, canRead, canSpeak, openOwnAudio, prepare, sceneAt, pathsOf, voices };
+export { isIdea };
 
 // ---------- the storyboard ----------
 const loadPictures = (names) =>

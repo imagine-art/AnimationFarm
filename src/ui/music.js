@@ -79,14 +79,20 @@ export function startMusic({ look }) {
     picker.value = ''; // so that the same file can be chosen again
     if (file) open(file);
   });
-  function open(file) {
+  function open(file, name) {
     const mine = ++turn;
     stop();
     note.textContent = 'Opening your music';
+    const bytes = file.arrayBuffer();
     opened = reel.openOwnMusic(file).then(
-      (audio) => {
+      async (audio) => {
         if (mine !== turn) return false;
-        track = { audio, name: short(file.name) };
+        track = {
+          audio,
+          name: short(file.name || name || 'uploaded music'),
+          file: await bytes,
+          type: file.type,
+        };
         use(OWN);
         return true;
       },
@@ -113,6 +119,14 @@ export function startMusic({ look }) {
   return {
     stop,
     restore,
+    restoreFile: async (file, name) => {
+      if (!file) return false;
+      open(file, name);
+      return await opened;
+    },
+    draftFile: () => (used === OWN ? track?.file : undefined),
+    draftName: () => (used === OWN ? track?.name : undefined),
+    draftType: () => (used === OWN ? track?.type : undefined),
     get mood() {
       return used;
     },

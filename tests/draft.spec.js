@@ -11,7 +11,7 @@ const stored = (page) =>
   page.evaluate(
     () =>
       new Promise((resolve, reject) => {
-        const request = indexedDB.open('animationfarm-drafts', 1);
+        const request = indexedDB.open('animationfarm-drafts', 2);
         request.onerror = () => reject(request.error);
         request.onsuccess = () => {
           const db = request.result;
@@ -23,6 +23,32 @@ const stored = (page) =>
       }),
   );
 const saved = (page) => expect.poll(() => stored(page));
+const storedMedia = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const request = indexedDB.open('animationfarm-drafts', 2);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const read = db.transaction('drafts').objectStore('drafts').get('active');
+          read.onsuccess = () => {
+            const media = read.result?.media;
+            const details = (file) => (file ? { name: file.name, type: file.type, size: file.size } : null);
+            resolve({
+              pictureUses: media?.pictureUses,
+              pictures: media?.pictures?.map(({ name, file }) => ({ name, ...details(file) })),
+              voice: details(media?.voice),
+              music: { size: media?.music?.byteLength },
+              musicName: media?.musicName,
+              musicType: media?.musicType,
+            });
+          };
+          read.onerror = () => reject(read.error);
+          db.close();
+        };
+      }),
+  );
 
 async function openEditor(context, look = 'Stickman') {
   const page = await context.newPage();
@@ -144,7 +170,7 @@ test('a draft keeps explicit off switches when the style would turn them on', as
   await expect(again.locator('#endline')).not.toBeChecked();
 });
 
-test('the draft remembers that files are needed without storing the files or keys', async ({ context }) => {
+test('the draft restores uploaded pictures, narration and music without storing API keys', async ({ context }) => {
   const page = await openEditor(context);
   await idea(page).fill(SCRIPT);
   await page.locator('#key').evaluate((field) => (field.value = 'secret-key'));
@@ -166,15 +192,27 @@ test('the draft remembers that files are needed without storing the files or key
     ),
   });
   await saved(page).toMatchObject({ voice: 'own', mood: 'own', pictures: true });
-  const kept = JSON.stringify(await stored(page));
-  expect(kept).not.toMatch(/secret-key|private\.svg|spoken\.wav|own-\d|blob:|data:/);
-  expect(kept.length).toBeLessThan(1000);
+  expect(JSON.stringify(await stored(page))).not.toContain('secret-key');
+  const kept = await storedMedia(page);
+  expect(JSON.stringify(kept)).not.toContain('secret-key');
+  expect(kept.pictureUses).toEqual([[0, 0, 'own-1']]);
+  expect(kept.pictures).toHaveLength(1);
+  expect(kept.pictures[0].type).toBe('image/svg+xml');
+  expect(kept.voice.type).toMatch(/^audio\//);
+  expect(kept.music.size).toBeGreaterThan(0);
+  expect(kept.musicName).toBe('spoken.wav');
+  expect(kept.musicType).toMatch(/^audio\//);
   await page.close();
   const again = await openEditor(context);
-  await expect(again.locator('#draft-note')).toBeVisible();
-  await expect(again.locator('#draft-note')).toContainText(/pictures.*narration.*music/);
-  await expect(again.locator('#voice')).toHaveValue('');
-  await expect(again.locator('#music')).toHaveValue('auto');
+  await expect(again.locator('#draft-note')).toBeHidden();
+  await expect(again.locator('#voice')).toHaveValue('own');
+  await expect(again.locator('#music')).toHaveValue('own');
+  await make(again);
+  await expect(again.locator('#scenes li').first().locator('.pic').first()).toHaveAttribute(
+    'aria-label',
+    'Change the private.svg picture',
+  );
+  await again.close();
 });
 
 test('opening a shared reel does not replace the active draft or clear other storage', async ({ context }) => {

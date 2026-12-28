@@ -12,7 +12,7 @@ import { speakLocal, voicesLocal } from './local.js';
 import { isKnownSilent } from './silent-chip.js';
 import { trim } from './trim.js';
 export { canRead } from './can-read.js';
-export { alignOwnAudio, openOwnAudio, statedLength } from './own-audio.js';
+export { alignOwnAudio, openOwnAudio, ownAudioFile, statedLength } from './own-audio.js';
 
 const BUILTIN = [
   { kind: 'builtin', id: 'af_bella', name: 'Bella' },

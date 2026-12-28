@@ -1,8 +1,9 @@
-// One browser-local editor draft. Only the short list of settings below crosses the storage boundary.
+// One browser-local editor draft. API keys and generated project assets never cross the storage boundary.
 const DB = 'animationfarm-drafts';
 const STORE = 'drafts';
 const KEY = 'active';
 const VERSION = 1;
+const DB_VERSION = 2;
 const TTL = 30 * 24 * 60 * 60 * 1000;
 const SESSION = 'pedia.draft';
 
@@ -62,8 +63,10 @@ function settings({ script, look, from, mood, voice, recording, asIs, swaps = []
 
 function open() {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB, 1);
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE, { keyPath: 'id' });
+    const request = indexedDB.open(DB, DB_VERSION);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(STORE)) request.result.createObjectStore(STORE, { keyPath: 'id' });
+    };
     request.onsuccess = () => {
       const db = request.result;
       db.onversionchange = () => db.close();
@@ -81,8 +84,9 @@ async function run(work) {
     const db = await (connection ??= open());
     return await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE, 'readwrite');
-      const request = work(tx.objectStore(STORE));
-      tx.oncomplete = () => resolve(request.result ?? null);
+      let answer;
+      const request = work(tx.objectStore(STORE), (value) => (answer = value));
+      tx.oncomplete = () => resolve(answer ?? request.result ?? null);
       tx.onabort = () => reject(tx.error);
     });
   } catch {
@@ -98,7 +102,7 @@ export const fresh = (record, now = Date.now()) =>
   now - record.updatedAt < TTL &&
   isDraft(record.draft);
 
-export async function keepDraft(work) {
+export async function keepDraft(work, media) {
   const draft = work && settings(work);
   if (draft && !isDraft(draft)) return;
   const record = draft && { id: KEY, version: VERSION, updatedAt: Date.now(), draft };
@@ -109,13 +113,23 @@ export async function keepDraft(work) {
   } catch {
     // IndexedDB may still be available.
   }
-  const saved = await run((store) => (record ? store.put(record) : store.delete(KEY)));
+  const saved = await run((store, done) => {
+    if (!record) return store.delete(KEY);
+    if (media !== undefined) return store.put({ ...record, media });
+    const previous = store.get(KEY);
+    previous.onsuccess = () => {
+      const write = store.put({ ...record, media: previous.result?.media });
+      write.onsuccess = () => done(true);
+    };
+    return previous;
+  });
   // Leave the snapshot for reload only if this write failed or is still pending.
   try {
     if (saved !== undefined && sessionStorage.getItem(SESSION) === snapshot) sessionStorage.removeItem(SESSION);
   } catch {
     // The tab may have storage disabled.
   }
+  return !record || saved !== undefined;
 }
 
 function takeSession() {
@@ -137,7 +151,9 @@ export async function draft() {
   const live = takeSession();
   if (live !== undefined) {
     await keepDraft(live);
-    return live;
+    if (!live) return null;
+    const record = await run((store) => store.get(KEY));
+    return { ...live, media: fresh(record) ? record.media : undefined };
   }
   const record = await run((store) => {
     const request = store.get(KEY);
@@ -146,5 +162,5 @@ export async function draft() {
     };
     return request;
   });
-  return fresh(record) ? record.draft : null;
+  return fresh(record) ? { ...record.draft, media: record.media } : null;
 }

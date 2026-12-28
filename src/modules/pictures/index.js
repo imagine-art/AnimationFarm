@@ -4,7 +4,7 @@
 import pictures from './pictures.json';
 import { searchPictures } from './search.js';
 
-export { addOwnPicture, isOwnName, ownPicture, ownPictures } from './own.js';
+export { addOwnPicture, isOwnName, ownPicture, ownPictureFile, ownPictures, restoreOwnPicture } from './own.js';
 
 const STARTERS = ['bulb', 'rocket', 'heart', 'dog', 'tree', 'coin', 'clock', 'trophy'];
 const names = Object.keys(pictures);

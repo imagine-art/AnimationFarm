@@ -109,7 +109,7 @@ export function startVoice({ script, onChange, beforeRecord }) {
       },
       keep(audio) {
         touched = true;
-        choices.set(OWN, { kind: OWN, audio, name: 'your recording' });
+        choices.set(OWN, { kind: OWN, audio, name: 'your recording', file: reel.ownAudioFile(audio) });
         use(OWN);
       },
     });
@@ -131,7 +131,7 @@ export function startVoice({ script, onChange, beforeRecord }) {
     opened = reel.openOwnAudio(file).then(
       (audio) => {
         if (mine !== turn) return false;
-        choices.set(OWN, { kind: OWN, audio, name: short(file.name) });
+        choices.set(OWN, { kind: OWN, audio, name: short(file.name), file });
         use(OWN);
         return true;
       },
@@ -202,6 +202,12 @@ export function startVoice({ script, onChange, beforeRecord }) {
         used = menu.value = id;
         explain();
       }),
+    restoreFile: async (file) => {
+      if (!file) return false;
+      open(file);
+      return await opened;
+    },
+    draftFile: () => (chosen()?.kind === OWN ? chosen().file : undefined),
     get chosen() {
       return chosen();
     },

@@ -1,7 +1,7 @@
 // The person's own recording: where each line starts in it. Made-up sound, plain numbers, no browser.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cutRecording, level } from '../src/modules/voice/own-audio.js';
+import { cutRecording, level, ownAudioFile } from '../src/modules/voice/own-audio.js';
 
 const RATE = 8000;
 // sound(['quiet', 0.5], ['tone', 2]) puts the parts after each other.
@@ -144,4 +144,19 @@ test('a quiet recording becomes as loud as the built-in voice, and silence stays
   const nothing = new Float32Array(RATE);
   level(nothing, RATE);
   assert.equal(top(nothing), 0);
+});
+
+test('a microphone take can be stored as a local WAV file for draft recovery', async () => {
+  const audio = {
+    sampleRate: RATE,
+    getChannelData: () => Float32Array.from([-1, -0.5, 0, 0.5, 1]),
+  };
+  const file = ownAudioFile(audio);
+  const bytes = new DataView(await file.arrayBuffer());
+  assert.equal(file.name, 'recording.wav');
+  assert.equal(file.type, 'audio/wav');
+  assert.equal(bytes.getUint32(24, true), RATE);
+  assert.equal(bytes.getUint32(40, true), 10);
+  assert.equal(bytes.getInt16(44, true), -32767);
+  assert.equal(bytes.getInt16(52, true), 32767);
 });
