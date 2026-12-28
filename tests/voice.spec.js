@@ -126,3 +126,22 @@ test('a graphics chip that speaks keeps reading', async ({ page }) => {
   await expect(page.locator('#say')).toHaveText('Your reel is ready.');
   expect(asked).toEqual(['webgpu']);
 });
+
+test('the English-only voice warns for other languages in Latin letters, not only other alphabets', async ({
+  page,
+}) => {
+  await page.goto(board('Cartoon'));
+  await page.waitForFunction(() => window.ready);
+  await useVoice(page, 'builtin/af_bella');
+  const note = page.locator('#voicenote');
+  for (const [script, reads] of [
+    ['Honey can stay good for thousands of years.', true],
+    ['La miel puede durar miles de años.', false],
+    ['Les abeilles sèchent le nectar avec leurs ailes.', false],
+    ['Der Honig kann tausende Jahre halten, und die Bienen trocknen ihn.', false],
+  ]) {
+    await page.locator('#script').fill(script);
+    if (reads) await expect(note).not.toContainText('English only');
+    else await expect(note).toContainText('English only');
+  }
+});

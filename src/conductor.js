@@ -26,7 +26,8 @@ import { storyboard } from './modules/save/storyboard.js';
 import { fromLink, toLink } from './modules/share/index.js';
 import { makeMusic, mix, openOwnMusic as openMusic } from './modules/sound/index.js';
 import { timeLines, trimToLimit } from './modules/timing/index.js';
-import { alignOwnAudio, canRead, canSpeak, openOwnAudio, speak, statedLength, voices } from './modules/voice/index.js';
+import { alignOwnAudio, canSpeak, openOwnAudio, speak, statedLength, voices } from './modules/voice/index.js';
+import { canRead as voiceCanRead } from './modules/voice/index.js';
 export { microphone, recordingLimit } from './modules/voice/microphone.js';
 import {
   browserAi,
@@ -42,9 +43,10 @@ import {
 export const FRAME = { width: W, height: H };
 export { subtitles } from './modules/save/subtitles.js';
 export { narration } from './modules/save/narration.js';
-export { canDraw, canRead, canSpeak, cleanAnswer, openOwnAudio, prepare, requestText, sceneAt, pathsOf, voices };
+export { canDraw, canSpeak, cleanAnswer, openOwnAudio, prepare, requestText, sceneAt, pathsOf, voices };
+// The built-in voice reads English. Only the planner can say whether a Latin-script line is English.
+export const canRead = ({ text, voice }) => voiceCanRead({ text, voice, english: languageOf(text) === 'en' });
 export { addOwnPicture, browserAi, computerAi, connect, finishConnect, isIdea, loadWords, ownPicture, writeScript };
-
 // ---------- the storyboard ----------
 const loadPictures = (names) =>
   loadShapes(Object.fromEntries(names.map((name) => [name, ownPicture(name) ?? pathsOf(name)])));
@@ -107,7 +109,6 @@ export async function setPicture(board, index, { slot, icon, restore }) {
 export const searchPictures = ({ text }) => [
   ...new Set([...(text.trim() ? [] : ownPictures().toReversed()), ...search({ text }), ...picturesFor(text)]),
 ];
-
 // ---------- pictures from the AI that wrote the script ----------
 // The lines go to the service that wrote them. Answers what usePictures needs, or throws.
 export async function betterPictures({ script, ...account }) {
@@ -131,7 +132,6 @@ export function usePictures(board, better) {
   loadPictures(picturesIn(board.scenes));
   return found;
 }
-
 // ---------- links ----------
 // The browser can hand back an old or damaged draft after visiting a writing service.
 // The person's own pictures are gone after that visit, so those scenes come back without them.

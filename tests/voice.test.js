@@ -25,6 +25,9 @@ test('the built-in voice reads English only, and Voicebox reads anything', () =>
   assert.equal(canRead({ text: 'यह चाय है। OK', voice: builtin }), false);
   assert.equal(canRead({ text: 'یہ اچھی ہے۔', voice: { kind: 'local', id: 'x' } }), true);
   assert.equal(canRead({ text: '...', voice: builtin }), true);
+  // A language in Latin letters that the planner does not read as English is refused too. The flag defaults to English.
+  assert.equal(canRead({ text: 'La miel dura miles de años.', voice: builtin, english: false }), false);
+  assert.equal(canRead({ text: 'La miel dura miles de años.', voice: builtin }), true);
 });
 
 test('the download goes from 0 to 100% once, also when more files join later', () => {
