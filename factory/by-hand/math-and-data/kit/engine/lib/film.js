@@ -60,7 +60,8 @@ export function breakLines(ctx, words, font, width, space) {
   const wide = words.map((w) => ctx.measureText(w.text).width);
   const lengthOf = (a, b) => wide.slice(a, b).reduce((x, y) => x + y, 0) + space * (b - a - 1);
   const two = words.slice(0, -1).some((w) => /[.!?…]$/.test(w.text)) && words.length > 4;
-  if (!two && lengthOf(0, words.length) <= width) return [{ from: 0, to: words.length, width: lengthOf(0, words.length) }];
+  // One word cannot be cut in two. When it is too wide, the letters get smaller
+  if (words.length < 2 || (!two && lengthOf(0, words.length) <= width)) return [{ from: 0, to: words.length, width: lengthOf(0, words.length) }];
   let best = null;
   for (let i = 1; i < words.length; i++) {
     const [a, b] = [lengthOf(0, i), lengthOf(i, words.length)];
