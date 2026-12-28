@@ -51,7 +51,9 @@ const withPictures = (scene, icons, index) => ({
 });
 
 // Swaps one picture, or adds it. When one is added, the pictures move so that nothing covers the character.
-export function putPicture({ scene, index, slot, icon }) {
+// With `clip`, the person's own clip plays in place of the drawing, or with clip null the scene draws its pictures again.
+export function putPicture({ scene, index, slot, icon, clip }) {
+  if (clip !== undefined) return putClip(scene, clip);
   const icons = scene.props.map((p) => p.icon);
   if (slot === 1 && icon === null) return withPictures(scene, icons.slice(0, 1), index);
   if (slot < icons.length)
@@ -65,13 +67,13 @@ export function carryPictures({ oldScenes, newScenes }) {
   for (const s of oldScenes) had.set(s.line, [...(had.get(s.line) ?? []), s]);
   return newScenes.map((scene, index) => {
     const old = had.get(scene.line)?.shift();
-    return old
-      ? withPictures(
-          scene,
-          old.props.map((p) => p.icon),
-          index,
-        )
-      : scene;
+    if (!old) return scene;
+    const kept = withPictures(
+      scene,
+      old.props.map((p) => p.icon),
+      index,
+    );
+    return old.clip ? { ...kept, clip: old.clip } : kept; // the person's own clip stays with its line too
   });
 }
 
@@ -86,4 +88,9 @@ export function cuePictures({ props, words, dur }) {
     earliest = start + gap;
     return { ...p, start };
   });
+}
+
+function putClip(scene, name) {
+  const { clip, ...rest } = scene;
+  return name ? { ...rest, clip: name } : rest;
 }

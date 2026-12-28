@@ -76,7 +76,7 @@ export function startTimeline({ player, what, busy, pause, scenes }) {
     drawing = true;
     try {
       if (film) await reel.drawFilm(pen, board, film, t, { endLine, captions });
-      else reel.drawFrame(pen, board, look, t, { endLine, captions });
+      else await reel.drawReel(pen, board, look, t, { endLine, captions });
       if (!fresh) {
         showTime(t, board.duration);
         scenes.mark(reel.sceneAt(board, t));

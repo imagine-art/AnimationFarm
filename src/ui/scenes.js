@@ -21,8 +21,23 @@ function thumb(name) {
 }
 
 const KEPT = 'A photo or a logo. It stays on this device, so a link to your reel shows one of our pictures instead.';
+const KEPT_CLIP =
+  'Your video plays in this scene without its sound. It stays on this device, so a link to your reel shows the drawing instead.';
+
+// The first frame of the person's own clip, cut to a circle like the other buttons.
+function poster(clip) {
+  const small = element('canvas', { width: THUMB, height: THUMB, className: 'poster' });
+  small.setAttribute('aria-hidden', 'true');
+  const { poster: frame } = clip;
+  const side = Math.min(frame.width, frame.height);
+  const pen = small.getContext('2d');
+  pen.imageSmoothingQuality = 'high';
+  pen.drawImage(frame, (frame.width - side) / 2, (frame.height - side) / 2, side, side, 0, 0, THUMB, THUMB);
+  return small;
+}
 
 // propsOf answers the pictures that a scene has right now. The rows are drawn again only after new art has loaded.
+// onPicture(scene, { slot: 0, clip }) plays the person's own clip in a scene, or with clip null draws it again.
 export function startScenes({ onJump, onPicture, propsOf }) {
   const list = $('#scenes');
   let shown = -1;
@@ -38,37 +53,97 @@ export function startScenes({ onJump, onPicture, propsOf }) {
         const item = element('li', {}, line);
         if (!pictures) return item;
         const row = element('div', { className: 'pics' });
-        scene.props.forEach((p, slot) => {
-          const change = element('button', { className: 'pic' }, thumb(p.icon), 'Change');
-          change.setAttribute('aria-label', `Change the ${plain(p.icon)} picture`);
-          change.addEventListener('click', () => search(item, i, slot));
-          row.append(change);
-        });
-        if (scene.props.length < 2) {
+        const now = scene.clip ?? null; // the rows are drawn again after every change, so this is the clip now
+        const clip = now && reel.ownClip(now);
+        if (clip) row.append(...clipButtons(item, i, now));
+        else
+          scene.props.forEach((p, slot) => {
+            const change = element('button', { className: 'pic' }, thumb(p.icon), 'Change');
+            change.setAttribute('aria-label', `Change the ${plain(p.icon)} picture`);
+            change.addEventListener('click', () => search(item, i, slot));
+            row.append(change);
+          });
+        if (!clip && scene.props.length < 2) {
           const add = element('button', { className: 'pic' }, icon('plus'), 'Add a picture');
           add.addEventListener('click', () => search(item, i, scene.props.length));
           row.append(add);
         }
+        if (!clip) row.append(...clipButtons(item, i, null));
         const { undo, redo } = history[i];
         function action(name, from, to) {
           if (!from.length) return;
           const button = element('button', { className: 'link' }, name);
-          button.setAttribute('aria-label', `${name} picture change in scene ${i + 1}`);
+          const kind = 'clip' in from.at(-1) ? 'video' : 'picture';
+          button.setAttribute('aria-label', `${name} ${kind} change in scene ${i + 1}`);
           button.onclick = () => {
             if (!from.length) return;
-            const { slot, restore } = from.pop();
-            to.push({ slot, restore: propsOf(i) });
-            onPicture(i, { slot, restore });
+            const step = from.pop();
+            if ('clip' in step) {
+              to.push({ clip: now });
+              return onPicture(i, { slot: 0, clip: step.clip });
+            }
+            to.push({ slot: step.slot, restore: propsOf(i) });
+            onPicture(i, { slot: step.slot, restore: step.restore });
           };
           row.append(button);
         }
         action('Undo', undo, redo);
         action('Redo', redo, undo);
         item.append(row);
+        if (clip) item.append(element('p', { className: 'clip-note' }, KEPT_CLIP));
         return item;
       }),
     );
     if (restore) list.children[focus[0]]?.querySelectorAll('.pic')[focus[1]]?.focus();
+  }
+
+  // Changes the clip of a scene so that Undo can bring the one before back.
+  function useClip(scene, before, name) {
+    if (before === name) return;
+    const { undo, redo } = history[scene];
+    undo.push({ clip: before });
+    if (undo.length > 20) undo.shift();
+    redo.length = 0;
+    onPicture(scene, { slot: 0, clip: name });
+  }
+
+  // With a clip: a button with its first frame that chooses another, and one that takes it away.
+  // Without one: a button that chooses a clip. A line under the row says what happened.
+  function clipButtons(item, scene, now) {
+    const clip = now && reel.ownClip(now);
+    const picker = element('input', { type: 'file', accept: 'video/*', hidden: true });
+    picker.setAttribute('aria-label', 'Choose your video');
+    const choose = clip
+      ? element('button', { className: 'pic' }, poster(clip), 'Change')
+      : element('button', { className: 'pic' }, icon('movie'), 'Use your video');
+    choose.setAttribute(
+      'aria-label',
+      clip ? `Change your video in scene ${scene + 1}` : `Use your own video in scene ${scene + 1}`,
+    );
+    choose.addEventListener('click', () => picker.click());
+    let turn = 0;
+    picker.addEventListener('change', async () => {
+      const [file] = picker.files;
+      picker.value = ''; // so that the same file can be chosen again
+      if (!file) return;
+      const mine = ++turn;
+      const note = item.querySelector('.clip-note') ?? item.appendChild(element('p', { className: 'clip-note' }));
+      note.setAttribute('role', 'status');
+      note.textContent = 'Opening your video';
+      try {
+        const name = await reel.addOwnClip(file);
+        if (mine !== turn || !item.isConnected) return;
+        // Nothing in the reel may change while it is being saved or made again.
+        if (screen() === 'done' && !list.inert) useClip(scene, now, name);
+        else note.textContent = 'Your reel is busy. Choose your video again when it is ready.';
+      } catch (error) {
+        if (mine === turn) note.textContent = wordsFor(error, 'CLIP_UNREADABLE');
+      }
+    });
+    if (!clip) return [choose, picker];
+    const remove = element('button', { className: 'link', onclick: () => useClip(scene, now, null) }, 'Remove video');
+    remove.setAttribute('aria-label', `Remove your video from scene ${scene + 1}`);
+    return [choose, picker, remove];
   }
 
   function search(item, scene, slot) {

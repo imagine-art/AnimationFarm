@@ -1,9 +1,9 @@
 // The page talks to the modules through this file.
 import * as catalog from './modules/catalog/index.js';
-import { planShots } from './modules/clips/index.js';
-export { filmPrice, makeFilm } from './modules/clips/index.js';
+import { clipFrames, clipReaders, planShots } from './modules/clips/index.js';
+export { addOwnClip, filmPrice, makeFilm, ownClip } from './modules/clips/index.js';
 import { canDraw, draw, drawEndLine, drawOver, FPS, H, loadShapes, prepare, sceneAt, W } from './modules/draw/index.js';
-import { captionChanges, captionStyle } from './modules/draw/index.js';
+import { captionChanges, captionStyle, clipsAt } from './modules/draw/index.js';
 export { CAPTION_PRESETS, captionStyle } from './modules/draw/index.js';
 export { find } from './modules/find/index.js';
 export { draft, keepDraft } from './modules/drafts/index.js';
@@ -92,9 +92,9 @@ function follow(board, clips) {
 }
 
 // Reapply picture timing even for Undo. A voice may have changed the scene's length since the edit.
-export async function setPicture(board, index, { slot, icon, restore }) {
+export async function setPicture(board, index, { slot, icon, restore, clip }) {
   const scene = board.scenes[index];
-  const next = restore ? { ...scene, props: restore } : putPicture({ scene, index, slot, icon });
+  const next = restore ? { ...scene, props: restore } : putPicture({ scene, index, slot, icon, clip });
   board.scenes[index] = timedScene(next);
   loadPictures(picturesIn([next]));
   await prepare(board);
@@ -151,6 +151,7 @@ export function swapsOf(script, board) {
   });
 }
 export const hasUploads = (board) => picturesIn(board.scenes).some(isOwnName);
+export const hasClips = (board) => board.scenes.some((s) => s.clip); // the person's own clips stay in this tab
 
 export function makeLink({ script, look, board, mood, captions, endLine, start }) {
   const swaps = board ? swapsOf(script, board) : [];
@@ -210,10 +211,13 @@ const END = 1.5; // seconds that the closing line shows
 function closing(ctx, board, look, t, { endLine, captions }) {
   if (endLine && t >= board.duration - END) drawEndLine(ctx, look, captions);
 }
-export function drawFrame(ctx, board, look, t, { small, endLine, captions } = {}) {
-  draw(ctx, board, look, t, { small, captions });
+export function drawFrame(ctx, board, look, t, { small, endLine, captions, footage } = {}) {
+  draw(ctx, board, look, t, { small, captions, footage });
   closing(ctx, board, look, t, { endLine, captions });
 }
+// The same frame with the scenes that play the person's own clips. Their frames are read first.
+export const drawReel = async (ctx, board, look, t, { readers, ...options } = {}) =>
+  drawFrame(ctx, board, look, t, { ...options, footage: await clipFrames(clipsAt(board, look, t, options), readers) });
 export async function drawFilm(ctx, board, film, t, { endLine, captions } = {}) {
   const at = Math.max(
     0,
@@ -242,12 +246,13 @@ const TURN = {
   pixel: 'hop',
 };
 const ENTER = { pop: 'pop', drop: 'drop', float: 'rise' };
+const shown = (scene) => (scene.clip ? [] : scene.props); // the person's own clip hides the pictures
 const effectsOf = (board, look) =>
   look === 'film'
     ? []
     : board.scenes.flatMap((s, i) => [
         ...(i ? [{ at: s.start, kind: TURN[look] }] : []),
-        ...s.props.map((p, n) => ({ at: s.start + (p.start ?? 0.25 + n * 0.35), kind: ENTER[p.motion] ?? 'pop' })),
+        ...shown(s).map((p, n) => ({ at: s.start + (p.start ?? 0.25 + n * 0.35), kind: ENTER[p.motion] ?? 'pop' })),
       ]);
 
 // File => the person's own music, which the functions below take as `track`. It goes with the mood 'own'.
@@ -264,11 +269,12 @@ export const soundOf = ({ board, look, clips, mood, track }) => soundtrack(board
 
 export async function saveStoryboard({ board, look, film, signal, onProgress }) {
   signal.throwIfAborted();
-  const reader = film && { shots: film.shots, ...(await film.fork()) };
-  const drawFrame = reader
+  // The sheet jumps between scenes, so it reads its own copy of the clips and the preview keeps its place.
+  const reader = film ? { shots: film.shots, ...(await film.fork()) } : clipReaders();
+  const drawFrame = film
     ? (ctx, time) => drawFilm(ctx, board, reader, time, { captions: false })
-    : (ctx, time) => draw(ctx, board, look, time, { small: true });
-  return storyboard({ board, ...FRAME, drawFrame, signal, onProgress }).finally(() => reader?.close());
+    : (ctx, time) => drawReel(ctx, board, look, time, { small: true, readers: reader });
+  return storyboard({ board, ...FRAME, drawFrame, signal, onProgress }).finally(() => reader.close());
 }
 
 // Answers { blob, name }. The name comes from the first words, with plain letters only.
@@ -287,7 +293,7 @@ export async function saveReel({ board, look, clips, mood, track, film, endLine,
     drawFrame: (ctx, t) =>
       film
         ? drawFilm(ctx, board, film, t, { endLine, captions })
-        : drawFrame(ctx, board, look, t, { endLine, captions }),
+        : drawReel(ctx, board, look, t, { endLine, captions }),
     onProgress,
     signal,
   });

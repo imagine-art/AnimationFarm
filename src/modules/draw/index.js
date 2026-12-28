@@ -271,7 +271,10 @@ const SIZE = { s: 180, m: 240, l: 320 };
 const seat = (sc) => 510 + sideOf(sc.actors[0]?.at) * (sc.props.length ? 182 : 58);
 let lowC, lowX;
 
-function picture(ctx, board, S, tRaw, i, small) {
+function picture(ctx, board, S, tRaw, i, small, footage) {
+  // The person's own clip plays in place of the whole drawing. Its frame is already cut to the tall frame.
+  const shot = footage?.get(i);
+  if (shot) return void ctx.drawImage(shot, 0, 0, W, H);
   const st = STYLES[S],
     sc = board.scenes[i],
     prev = board.scenes[i - 1];
@@ -455,23 +458,36 @@ export function drawEndLine(ctx, S, captions) {
 const page = () => Object.assign(document.createElement('canvas'), { width: W, height: H });
 const lastFrame = { key: null, board: null };
 let nextFrame;
+// The frames of the person's own clips that draw() needs at `t`, for the clips module to read: this scene's,
+// and during a transition the last one of the scene before, which it leaves from. Thumbnails have no transitions.
+export function clipsAt(board, S, t, { small = false } = {}) {
+  const i = sceneAt(board, t);
+  const [scene, prev] = [board.scenes[i], board.scenes[i - 1]];
+  const leaving = prev?.clip && !small && (t - scene.start) / LENGTH[S] < 1;
+  return [
+    ...(scene.clip ? [{ scene: i, name: scene.clip, at: t - scene.start }] : []),
+    ...(leaving ? [{ scene: i - 1, name: prev.clip, at: scene.start - prev.start - 1 / FPS, still: true }] : []),
+  ];
+}
+
 // Thumbnails skip transitions and captions. Full-size frames can omit captions independently.
-export function draw(ctx, board, S, t, { small = false, captions = true } = {}) {
+// footage: the frames of the person's own clips, by scene: this scene's at `t`, and the last one of the scene before.
+export function draw(ctx, board, S, t, { small = false, captions = true, footage } = {}) {
   const i = sceneAt(board, t);
   const scene = board.scenes[i];
   const k = (t - scene.start) / LENGTH[S];
-  if (small || i === 0 || k >= 1) picture(ctx, board, S, t, i, small);
+  if (small || i === 0 || k >= 1) picture(ctx, board, S, t, i, small, footage);
   else {
     lastFrame.canvas ??= page();
     nextFrame ??= page();
-    const key = `${S}/${i}`;
+    const key = `${S}/${i}/${board.scenes[i - 1].clip ?? ''}`;
     if (lastFrame.key !== key || lastFrame.board !== board) {
       const c = lastFrame.canvas.getContext('2d', { alpha: false });
-      picture(c, board, S, scene.start - 1 / FPS, i - 1);
+      picture(c, board, S, scene.start - 1 / FPS, i - 1, false, footage);
       Object.assign(lastFrame, { key, board });
     }
     const n = nextFrame.getContext('2d', { alpha: false });
-    picture(n, board, S, t, i);
+    picture(n, board, S, t, i, false, footage);
     ctx.drawImage(nextFrame, 0, 0, W, H);
     transition(ctx, lastFrame.canvas, nextFrame, S, i, clamp(k));
   }

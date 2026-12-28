@@ -1,12 +1,17 @@
-// Job: turn descriptions into short AI video clips, made by ImagineArt with the person's own key.
+// Job: video clips for the scenes: short AI clips made by ImagineArt with the person's own key, or the person's own clip.
 // price      In: { seconds: [4, 3, ...] }                          Out: { credits, dollars }   free to ask, no key needed
 // planClips  In: shots   Out: unique requests and their existing job IDs
 // makeClips  In: { shots, plan, key, onProgress(0..1), signal }   Out: [Blob]   this can spend credits
 // planShots  In: { lines, title, style }   Out: shots. See shots.js
 // openFilm   In: [Blob]   Out: { frame(shot, t) => Promise<picture>, fork(), close() }
+// addOwnClip, ownClip, isClipName   the person's own clip for a scene. See own.js
+// clipFrames  In: [{ scene, name, at, still }], readers   Out: Map(scene => picture), or undefined when there are none
+// clipReaders Out: { of(name), close() }, for a storyboard that must not move the preview's place in a clip
 // It uses ImagineArt's official SDK. The key is passed in for each call and is never kept or written anywhere.
 import { lengthOf } from './shots.js';
 export { planShots } from './shots.js';
+import { ownClip } from './own.js';
+export { addOwnClip, isClipName, ownClip } from './own.js';
 
 const MODEL = 'minimax-h3-turbo';
 const SIZE = '768P';
@@ -180,4 +185,45 @@ export async function openFilm(blobs, forSheet = false) {
     },
     close: () => reels.forEach((r) => r.input.dispose()),
   };
+}
+
+// ---------- the person's own clips ----------
+export function clipReaders() {
+  const open = new Map();
+  return {
+    of(name) {
+      if (!open.has(name)) open.set(name, openFilm([ownClip(name).blob]));
+      return open.get(name);
+    },
+    close: () =>
+      open.forEach((reader) =>
+        reader.then(
+          (r) => r.close(),
+          () => {},
+        ),
+      ),
+  };
+}
+const shared = clipReaders(); // the preview and the saved video read the clips in order, so they share
+const stills = new Map(); // clip name => { at, copy }: the last frame that a transition leaves from
+
+// A still is kept, because the transition needs it on every frame while the next scene's clip moves on.
+// Only the latest one of each clip is kept: a frame of the full size takes about 8 MB.
+export async function clipFrames(needs, readers = shared) {
+  const shots = new Map();
+  for (const { scene, name, at, still } of needs) {
+    if (!ownClip(name)) continue;
+    if (still && stills.get(name)?.at === at) {
+      shots.set(scene, stills.get(name).copy);
+      continue;
+    }
+    const frame = await (await readers.of(name)).frame(0, at);
+    if (still && frame) {
+      const copy = stills.get(name)?.copy ?? new OffscreenCanvas(frame.width, frame.height);
+      copy.getContext('2d').drawImage(frame, 0, 0);
+      stills.set(name, { at, copy });
+    }
+    shots.set(scene, still ? stills.get(name)?.copy : frame);
+  }
+  return shots.size ? shots : undefined;
 }

@@ -666,6 +666,15 @@ svg {
   font-size: 14px;
   line-height: 20px;
 }
+.pic .poster {
+  padding: 0;
+}
+.clip-note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
+}
 .hits button:hover {
   border-color: var(--brand);
   background: var(--brand-quiet);

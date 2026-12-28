@@ -18,6 +18,7 @@ export async function startDraft({ box, music, voice, captions, resume }) {
     voice.restore(work.recording || work.voice === 'own' ? '' : work.voice);
     const files = [
       work.pictures && 'pictures',
+      work.videos && 'videos',
       (work.voice === 'own' || work.recording) && 'narration',
       work.mood === 'own' && 'music',
     ].filter(Boolean);
@@ -54,6 +55,7 @@ export async function startDraft({ box, music, voice, captions, resume }) {
       endLine: $('#endline').checked,
       recording: box.filming ? (box.clips?.map(({ audio }) => audio.duration) ?? box.recording) : undefined,
       pictures: reel.hasUploads(board),
+      videos: reel.hasClips(board),
       swaps: reel.swapsOf(box.script, board),
       cuts: board.legacyScript === box.script ? undefined : 2,
     });
