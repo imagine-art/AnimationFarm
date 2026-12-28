@@ -368,15 +368,21 @@ def main():
         last = f"j{i}"
         start += shot["seconds"]
     ends = np.cumsum([s["seconds"] for s in shots])
+    shown = 0
     for i, (caption, picture) in enumerate(zip(captions, pictures)):
         # the captions of one shot leave together, and those of the last shot stay to the end
         same = [c for c in captions if c["shot"] == caption["shot"]]
         leave = ends[caption["shot"] - 1] - 0.12
         a = max(0, caption["start"] - 0.08)
         b = leave if caption["shot"] == len(shots) else min(leave, same[-1]["end"] + film.get("captions", {}).get("stay", 1.8))
+        if b - a < 1 / FPS:  # ffmpeg cannot show a picture for less than no time
+            print(f"  note: \"{caption['text']}\" starts after its shot has ended, so it is left out. Give the shot more time.")
+            continue
+        soft = min(0.25, (b - a) / 2)
         inputs += ["-loop", "1", "-t", f"{b - a:.3f}", "-r", FPS, "-i", picture]
-        k = len(shots) + i
-        graph.append(f"[{k}:v]format=rgba,fade=in:st=0:d=0.22:alpha=1,fade=out:st={b - a - 0.25:.3f}:d=0.25:alpha=1,setpts=PTS+{a:.3f}/TB[c{i}];[{last}][c{i}]overlay=eof_action=pass:format=auto[o{i}]")
+        k = len(shots) + shown
+        shown += 1
+        graph.append(f"[{k}:v]format=rgba,fade=in:st=0:d={min(0.22, soft):.3f}:alpha=1,fade=out:st={b - a - soft:.3f}:d={soft:.3f}:alpha=1,setpts=PTS+{a:.3f}/TB[c{i}];[{last}][c{i}]overlay=eof_action=pass:format=auto[o{i}]")
         last = f"o{i}"
         speed = len(caption["text"].replace("*", "")) / max(0.1, b - a)
         if speed > 17:
@@ -384,7 +390,7 @@ def main():
     fade = film.get("fade_out", 0.4)
     graph.append(f"[{last}]fade=in:st=0:d={film.get('fade_in', 0)},fade=out:st={total - fade:.3f}:d={fade},{PHONE}[v]" if film.get("fade_in") else f"[{last}]fade=out:st={total - fade:.3f}:d={fade},{PHONE}[v]")
     final = Path(args.out).resolve() if args.out else out / ("half.mp4" if args.half else "final.mp4")
-    run([*inputs, "-i", raw, "-filter_complex", ";".join(graph), "-map", "[v]", "-map", f"{len(shots) + len(pictures)}:a", "-af", loudness(raw), "-t", f"{total:.3f}", "-r", FPS, "-c:v", "libx264", "-preset", "medium", "-crf", "17", *TAGS,
+    run([*inputs, "-i", raw, "-filter_complex", ";".join(graph), "-map", "[v]", "-map", f"{len(shots) + shown}:a", "-af", loudness(raw), "-t", f"{total:.3f}", "-r", FPS, "-c:v", "libx264", "-preset", "medium", "-crf", "17", *TAGS,
          "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", "-metadata", f"title={film.get('title', '')}", final])
     size = about(final)
     print(f"{final}\n{size[0]}x{size[1]}, {size[2]:.1f} s, {FPS} fps, {final.stat().st_size / 1e6:.1f} MB")
