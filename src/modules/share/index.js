@@ -20,16 +20,23 @@ const MOODS = ['auto', 'curious', 'calm', 'quest', 'none'];
 export async function toLink({ script, look, swaps, cuts, mood, captions, endLine, start }) {
   const music = mood === 'auto' ? undefined : mood;
   const style = captions === false ? { h: true } : { c: captions };
-  const text = JSON.stringify({
-    v: 1,
-    t: script,
-    l: look,
-    s: swaps,
-    p: cuts,
-    m: music,
-    ...style,
-    e: endLine === false ? false : undefined,
-  });
+  const write = (words) =>
+    JSON.stringify({
+      v: 1,
+      t: words,
+      l: look,
+      s: swaps,
+      p: cuts,
+      m: music,
+      ...style,
+      e: endLine === false ? false : undefined,
+    });
+  // Quotes and line breaks take two characters in JSON. fromLink refuses more than it can unpack, so the end goes first.
+  let text = write(script);
+  while (text.length > LONGEST && script) {
+    script = script.slice(0, LONGEST - text.length).replace(/[\uD800-\uDBFF]$/, '');
+    text = write(script);
+  }
   const packed = new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'));
   const bytes = new Uint8Array(await new Response(packed).arrayBuffer());
   let binary = '';

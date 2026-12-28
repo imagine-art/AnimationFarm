@@ -132,3 +132,13 @@ test('the scene cuts in a link are optional and must be known', async () => {
   assert.deepEqual(await fromLink(await toLink(current)), current);
   assert.equal(await fromLink(await toLink({ ...REEL, cuts: 3 })), null);
 });
+
+test('a link to a long script full of quotes and line breaks still opens', async () => {
+  for (const line of ['"a"\n', '"\n', '\n"😀" ']) {
+    const script = line.repeat(12_000 / line.length);
+    const reel = await fromLink(await toLink({ ...REEL, script }));
+    assert.ok(reel, JSON.stringify(line));
+    assert.ok(script.startsWith(reel.script) && reel.script.length >= 4000); // a reel uses 4,000 letters at most
+    assert.deepEqual(reel.swaps, REEL.swaps);
+  }
+});

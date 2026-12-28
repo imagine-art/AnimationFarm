@@ -312,3 +312,14 @@ test('a missing key never sends a topic, and a writer cannot echo a key into the
   assert.equal(sent.length, 0);
   await assert.rejects(ask('deepseek'), code('NO_ANSWER'));
 });
+
+test('the picture list is found between other words with brackets', async () => {
+  const { readPictures } = await import('../src/modules/writer/choose.js');
+  const read = (answer) => readPictures({ answer, lines: ['one', 'two'], names: ['coffee', 'dog'] });
+  const list = '[["coffee"],["dog","no ] such"]]';
+  for (const answer of [list, `Pictures [as asked]: ${list}`, `${list}\nTell me if [dog] is wrong.`, `[1, 2] ${list}`])
+    assert.deepEqual(read(answer), [['coffee'], ['dog']], answer);
+  assert.deepEqual(read('["coffee","dog"]'), [['coffee'], ['dog']]);
+  for (const answer of ['', 'Sorry.', '[["coffee"]]', '[["coffee"],["dog"]', '['.repeat(20_000)])
+    assert.throws(() => read(answer), { code: 'NO_ANSWER' }, answer.slice(0, 40));
+});

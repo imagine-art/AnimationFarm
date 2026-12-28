@@ -25,6 +25,15 @@ test('the start of a word in the name comes first, then the middle of one, then 
   assert.deepEqual(names('paper', 1)[1], ['Paper Moon Lab']);
 });
 
+test('a word that starts later in the name still counts as a start', () => {
+  const people = ['Party Time', 'Smart Art'].map((name) => ({ name, handle: 'x', category: { name: 'y' } }));
+  const found = find({ words: 'art', categories: [], creators: people, most: 5 });
+  assert.deepEqual(
+    found.creators.map(({ name }) => name),
+    ['Smart Art', 'Party Time'],
+  );
+});
+
 test('every word has to match, in any order and with or without accents', () => {
   assert.deepEqual(names('moon paper'), [[], ['Paper Moon Lab']]);
   assert.deepEqual(names('moon cartoon'), [[], []]);
@@ -44,4 +53,12 @@ test('a handle and the address of a profile find the creator', () => {
 
 test('nothing typed finds nothing', () => {
   for (const words of ['', '   ', '@', '???']) assert.deepEqual(names(words), [[], []], words);
+});
+
+test('the address of a profile works with encoded letters too', () => {
+  const people = [{ name: 'Tokyo Kitchen', handle: '東京キッチン', category: { name: 'Food' } }];
+  const found = (words) => find({ words, categories: [], creators: people, most: 5 }).creators.length;
+  assert.equal(found('https://www.youtube.com/@東京キッチン'), 1);
+  assert.equal(found(encodeURI('https://www.youtube.com/@東京キッチン/videos')), 1);
+  assert.equal(found('https://www.youtube.com/@50%'), 0); // not a valid code, and still no error
 });
