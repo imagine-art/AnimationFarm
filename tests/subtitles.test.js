@@ -63,6 +63,14 @@ test('two lines at most per cue, with no broken letters in long words or unspace
   }
 });
 
+test('a line of short emoji or combining sequences stays in one cue', () => {
+  for (const letter of ['👩‍👩‍👧', 'e\u0301', '🇵🇰']) {
+    const words = Array.from({ length: 5 }, (_, i) => ({ text: letter.repeat(5), start: i, end: i + 1 }));
+    const srt = subtitles({ duration: 5, scenes: [{ start: 0, dur: 5, words }] });
+    assert.equal(srt, '1\n00:00:00,000 --> 00:00:05,000\n' + words.map((w) => w.text).join(' ') + '\n\n');
+  }
+});
+
 test('script formatting and blank lines cannot introduce extra subtitle cues', () => {
   const words = [{ text: '<b>Hi!</b>\r\n\n2\n00:00:00,000 --> 00:00:05,000', start: 0, end: 2 }];
   const srt = subtitles({ duration: 2, scenes: [{ start: 0, dur: 2, words }] });

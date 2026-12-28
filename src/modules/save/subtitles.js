@@ -2,6 +2,8 @@
 const ms = (seconds) => Math.round(seconds * 1000);
 const stamp = (time) => new Date(time).toISOString().slice(11, 23).replace('.', ',');
 const WIDTH = 40;
+const segmenter = new Intl.Segmenter();
+const widthOf = (text) => text.length <= WIDTH ? text.length : [...segmenter.segment(text)].length;
 
 // Players read < and {\ as formatting, and SRT has no way to escape them. These wide letters look the same.
 const plain = (text) => text.replaceAll('<', '＜').replaceAll('>', '＞').replaceAll('{\\', '｛\\');
@@ -12,7 +14,7 @@ function pieces({ text, start, end }) {
   if (text.length <= WIDTH) return [{ text, start, end }];
 
   // An unbroken sentence or URL can stretch over multiple cues. Keep whole letters and emoji together.
-  const letters = [...new Intl.Segmenter().segment(text)].map((part) => part.segment);
+  const letters = [...segmenter.segment(text)].map((part) => part.segment);
   const count = Math.ceil(letters.length / WIDTH);
   const at = (i) => Math.ceil((letters.length * i) / count);
   const time = (i) => start + ((end - start) * i) / count;
@@ -33,13 +35,13 @@ const join = (words) =>
 // Prefer one line. Otherwise split between words as evenly as possible.
 function wrap(words) {
   const line = join(words);
-  if (words.length === 1 || line.length <= WIDTH) return line;
+  if (words.length === 1 || widthOf(line) <= WIDTH) return line;
   let best;
   let width = WIDTH + 1;
   for (let i = 1; i < words.length; i++) {
     const left = join(words.slice(0, i));
     const right = join(words.slice(i));
-    const widest = Math.max([...left].length, [...right].length);
+    const widest = Math.max(widthOf(left), widthOf(right));
     if (widest < width) {
       best = left + '\n' + right;
       width = widest;
