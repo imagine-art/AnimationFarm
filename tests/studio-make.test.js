@@ -49,8 +49,10 @@ function project(t, kit, says) {
   put('bin/package.json', '{"type":"commonjs"}');
   put('bin/python', PYTHON);
   put('bin/ffmpeg', `#!${process.execPath}\n`);
+  let fps = 1;
+  const speed = (value) => (fps = value);
   const write = (...lines) =>
-    put('film/story.json', JSON.stringify({ id: 'film', fps: 1, shots: lines.map((say, i) => ({ id: `s${i}`, say })) }));
+    put('film/story.json', JSON.stringify({ id: 'film', fps, shots: lines.map((say, i) => ({ id: `s${i}`, say })) }));
   write(...says);
   let count = 0;
   const run = (...flags) =>
@@ -68,7 +70,7 @@ function project(t, kit, says) {
     const dir = path.join(root, 'film/out/frames');
     return fs.readdirSync(dir).map((name) => fs.readFileSync(path.join(dir, name), 'utf8'));
   };
-  return { write, run, read, frames };
+  return { speed, write, run, read, frames };
 }
 
 for (const kit of KITS) {
@@ -90,6 +92,17 @@ for (const kit of KITS) {
     assert.equal(run('--own').status, 0);
     assert.equal(run().status, 0);
     assert.equal(read('voice.wav'), 'own');
+  });
+
+  test(`${kit}: finished frames are drawn again at another fps`, posix, (t) => {
+    const { speed, write, run, frames } = project(t, kit, ['one two', 'three']);
+    assert.equal(run().status, 0);
+    speed(2);
+    write('one two', 'three');
+    assert.equal(run().status, 0);
+    assert.deepEqual(frames(), Array(6).fill('2'), 'frame 1 is the picture at 0.5 seconds now, not at 1');
+    assert.equal(run().status, 0);
+    assert.deepEqual(frames(), Array(6).fill('2'), 'nothing changed, so every frame is kept');
   });
 
   test(`${kit}: a shot name that is not in the story is refused`, posix, (t) => {

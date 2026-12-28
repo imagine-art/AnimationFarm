@@ -70,8 +70,12 @@ if (has('sheet')) {
 }
 
 const frames = out(has('draft') ? 'frames-draft' : 'frames');
-if (has('fresh')) fs.rmSync(frames, { recursive: true, force: true });
+// Frames are numbered, not timed. At another fps, frame 60 belongs to another moment.
+const madeAt = `${frames}.fps`;
+const otherFps = fs.existsSync(madeAt) && fs.readFileSync(madeAt, 'utf8') !== String(fps);
+if (has('fresh') || otherFps) fs.rmSync(frames, { recursive: true, force: true });
 fs.mkdirSync(frames, { recursive: true });
+fs.writeFileSync(madeAt, String(fps));
 const again = only ? timing.shots[story.shots.findIndex((s) => s.id === only)] : null;
 const began = Date.now();
 let made = 0;
