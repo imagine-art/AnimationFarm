@@ -167,12 +167,19 @@ def caption_font(style, scale):
 
 def layout(text, font, room):
     """Breaks a caption into rows of nearly the same length. Returns rows of (word, is it marked)."""
-    words, marked = [], False
+    words, marked, glued = [], False, False
     for piece in re.split(r"(\*)", text):
         if piece == "*":
             marked = not marked
-        else:
-            words += [(w, marked) for w in piece.split()]
+            continue
+        for i, w in enumerate(piece.split()):
+            # In "*word*," the comma belongs to the word, with no space between them
+            if glued and i == 0 and not piece[0].isspace():
+                words[-1] = (words[-1][0] + w, words[-1][1] or marked)
+            else:
+                words.append((w, marked))
+        if piece:
+            glued = bool(words) and not piece[-1].isspace()
 
     def fill(limit):
         rows, row = [], []
