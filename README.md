@@ -98,6 +98,12 @@ After refreshing the same tab, enter a key from the original ImagineArt account 
 
 The six animated styles use simple looks of our own in the app, so they come close to a creator's style but don't match it yet. The files on the page of a category go much further.
 
+### Scripts in other languages
+
+The app picks the pictures, the character's mood and the place from the words of your script. It knows the words of English, Spanish, French, German, Portuguese, Hindi and Urdu, and finds out by itself which one you wrote in. The picture search then knows the words of that language too.
+
+In any other language you get the captions, but no pictures from your words. Add them in **Edit**. When a connected AI account writes the script, that AI chooses the pictures in any language. The built-in voices read only English, so choose **Use my own audio** or **No voice, music only**.
+
 ### Everything to make it yourself
 
 Every category has a working folder. Open it on the page, file by file, or press **Get the files** for the ZIP. In it are the code that draws the style, a recipe with numbers, skills for AI agents and an example that runs. `README.md` has the few commands from there to a finished vertical video.

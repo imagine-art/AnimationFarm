@@ -28,11 +28,14 @@ export function startBox({ onMake, onChange, audio }) {
   let recording; // just the line lengths after a refresh, never the audio
   let better; // pictures that the connected AI chose. They are put in once, so a later swap by the person stays
   let timer;
+  let loading; // a promise while the words of another language are on their way. The board waits for them
 
   // ---------- the words ----------
   function refresh() {
     clearTimeout(timer);
     const typed = field.value.trim();
+    loading = reel.loadWords(typed)?.then(refresh);
+    if (loading) return loading;
     const made = reel.makeBoard(typed || BLANK, board, audio(), recording);
     ({ board, clips } = made);
     if (better && reel.usePictures(board, better)) better = null;
@@ -103,6 +106,10 @@ export function startBox({ onMake, onChange, audio }) {
     },
     begin() {
       refresh();
+    },
+    // Wait for this before using the board. The words of the script's language can still be on their way.
+    get ready() {
+      return loading;
     },
     // Back to this screen, with everything kept.
     open() {

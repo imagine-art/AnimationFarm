@@ -132,3 +132,10 @@ test('the scene cuts in a link are optional and must be known', async () => {
   assert.deepEqual(await fromLink(await toLink(current)), current);
   assert.equal(await fromLink(await toLink({ ...REEL, cuts: 3 })), null);
 });
+
+test('a link says when the words of another language chose the pictures, and other links stay as they were', async () => {
+  const own = { ...REEL, script: 'Die Sonne scheint.', words: 2 };
+  assert.deepEqual(await fromLink(await toLink(own)), own);
+  assert.equal(await toLink({ ...REEL, words: undefined }), await toLink(REEL));
+  assert.equal(await fromLink(await toLink({ ...own, words: 3 })), null);
+});
