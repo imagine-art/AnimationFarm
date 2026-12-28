@@ -43,3 +43,35 @@ test('silence stays silence', () => {
   master(channels, RATE);
   assert.equal(peak(channels), 0);
 });
+
+test('mastering limits transients even when the integrated loudness is already on target', () => {
+  const tone = Float32Array.from({ length: 3 * RATE }, (_, i) => 0.3 * Math.sin((2 * Math.PI * 440 * i) / RATE));
+  const volume = 10 ** ((-14 - lufs([tone, tone], RATE)) / 20);
+  const channels = [tone.map((v) => v * volume), tone.map((v) => v * volume)];
+  channels[0][RATE * 1.5] = 1.25;
+  assert.ok(Math.abs(lufs(channels, RATE) + 14) < 0.1, 'the loudness correction would be skipped');
+  const before = channels[1][RATE * 1.5 - 20];
+  master(channels, RATE);
+  assert.ok(peak(channels) <= CEILING + 1e-6, 'the transient must stay under the ceiling');
+  assert.ok(Math.abs(channels[1][RATE * 1.5 - 20]) < Math.abs(before), 'both channels share the limiting gain');
+  assert.ok(Math.abs(lufs(channels, RATE) + 14) < 0.3, 'the finished mix is still near the target');
+});
+
+test('a short sound without a complete loudness window still has its peaks limited', () => {
+  const channels = [new Float32Array([0, 1.4, -1.2, 0]), new Float32Array([0, 0.7, -0.6, 0])];
+  assert.equal(lufs(channels, RATE), -Infinity);
+  master(channels, RATE);
+  assert.ok(peak(channels) <= CEILING + 1e-6);
+  assert.ok(Math.abs(channels[0][1] / channels[1][1] - 2) < 1e-6, 'limiting preserves stereo balance');
+  assert.ok(Math.abs(channels[0][2] / channels[1][2] - 2) < 1e-6);
+});
+
+test('an already mastered tone below the ceiling is left unchanged', () => {
+  const tone = Float32Array.from({ length: RATE }, (_, i) => 0.2 * Math.sin((2 * Math.PI * 440 * i) / RATE));
+  const volume = 10 ** ((-14 - lufs([tone, tone], RATE)) / 20);
+  const channels = [tone.map((v) => v * volume), tone.map((v) => v * volume)];
+  assert.ok(peak(channels) < CEILING);
+  const before = channels.map((channel) => channel.slice());
+  master(channels, RATE);
+  assert.deepEqual(channels, before);
+});

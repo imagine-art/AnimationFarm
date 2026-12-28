@@ -9,6 +9,15 @@ const RELEASE = 0.08; // seconds in which it comes back
 
 export function master(channels, rate) {
   let now = lufs(channels, rate);
+  // The loudness meter can already be on target, or have no complete window. Neither guarantees safe peaks.
+  // Keep a clean, already mastered mix unchanged. If limiting is needed, measure again before adjusting the gain.
+  if (
+    (!Number.isFinite(now) || Math.abs(now - TARGET) <= 0.1) &&
+    channels.some((channel) => channel.some((sample) => Math.abs(sample) > CEILING))
+  ) {
+    limit(channels, rate);
+    now = lufs(channels, rate);
+  }
   // Holding the peaks down takes a little loudness away, so it is measured again and corrected.
   for (let round = 0; round < 6 && Number.isFinite(now) && Math.abs(now - TARGET) > 0.1; round++) {
     const volume = 10 ** ((TARGET - now) / 20);
