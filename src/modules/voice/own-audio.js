@@ -1,6 +1,7 @@
 // The person's own recording: one file that holds the whole script. This finds where each line starts in it.
 // openOwnAudio   In: File   Out: AudioBuffer with one channel. Fails with AUDIO_TOO_BIG, AUDIO_TOO_LONG or AUDIO_UNREADABLE
-// alignOwnAudio  In: { audio, lines }   Out: one clip for each line. They follow each other without a gap, so they are `joined`.
+// alignOwnAudio  In: { audio, lines, aloud }   aloud(text) writes numbers in words, because "1976" takes longer than it looks
+//                Out: one clip for each line. They follow each other without a gap, so they are `joined`.
 //                There are fewer clips than lines when the recording is much too short for the script.
 
 const RATE = 48000;
@@ -56,9 +57,9 @@ export function statedLength(file) {
   });
 }
 
-export function alignOwnAudio({ audio, lines }) {
+export function alignOwnAudio({ audio, lines, aloud }) {
   const samples = audio.getChannelData(0);
-  return cutRecording({ samples, rate: audio.sampleRate, lines }).map(({ from, to, words }) => {
+  return cutRecording({ samples, rate: audio.sampleRate, lines, aloud }).map(({ from, to, words }) => {
     const part = new AudioBuffer({ length: to - from, sampleRate: audio.sampleRate, numberOfChannels: 1 });
     part.copyToChannel(samples.subarray(from, to), 0);
     return { audio: part, words, joined: true };
@@ -87,7 +88,7 @@ export function level(samples, rate) {
 }
 
 // Out: [{ from, to, words: [{ text, start, end }] }]. from and to count samples. The word times are in seconds from `from`.
-export function cutRecording({ samples, rate, lines }) {
+export function cutRecording({ samples, rate, lines, aloud = (text) => text }) {
   const step = Math.round(rate * STEP);
   const talk = talking(powers(samples, rate));
   // A place in `talk` as a place in the samples. In a pause that is the middle of it.
@@ -96,14 +97,18 @@ export function cutRecording({ samples, rate, lines }) {
     if (place >= talk.length) return Math.min(samples.length, (talk.at(-1) + 1) * step + Math.round(rate * 0.06));
     return Math.round(((talk[place - 1] + 1 + talk[place]) / 2) * step);
   };
-  const said = linesIn(lines, talk.length * STEP);
-  const places = endsOf(said, talk);
+  const lengths = linesIn(
+    lines.map((line) => aloud(line).length),
+    talk.length * STEP,
+  );
+  const said = lines.slice(0, lengths.length);
+  const places = endsOf(lengths, talk);
   return said.map((line, i) => {
     const [a, b] = [places[i], places[i + 1]];
     const from = sample(a);
     const time = (place) => (talk[Math.min(Math.floor(place), talk.length - 1)] * step - from) / rate;
     const end = Math.min(time(b - 1) + STEP, (sample(b) - from) / rate);
-    const words = spread(line).map(([text, k, next]) => ({
+    const words = spread(line, aloud).map(([text, k, next]) => ({
       text,
       start: Math.max(0, time(a + k * (b - a))),
       end: next < 1 ? Math.max(0, time(a + next * (b - a))) : end,
@@ -127,12 +132,12 @@ function talking(power) {
 // Finds a pause for the end of every line, for all lines at once, so that each line gets about its share of the talking.
 // Taking the nearest pause line by line goes wrong for the whole rest of the script after one mistake.
 // When a reader runs lines together, there is no pause for that cut, and it goes by the number of letters.
-function endsOf(lines, talk) {
+function endsOf(lengths, talk) {
   const pauses = [...talk.keys()].filter((p) => p && talk[p] - talk[p - 1] > PAUSE / STEP);
   const spots = [0, ...pauses, talk.length];
-  const letters = lines.reduce((n, line) => n + line.length, 0);
+  const letters = lengths.reduce((n, length) => n + length, 0);
   let sum = 0;
-  const wish = [0, ...lines.map((line) => ((sum += line.length) / letters) * talk.length)];
+  const wish = [0, ...lengths.map((length) => ((sum += length) / letters) * talk.length)];
   // best[i][j]: how badly the first i lines fit when they end at spot j, and the step before it.
   const best = wish.map(() => spots.map(() => ({ cost: Infinity })));
   best[0][0].cost = 0;
@@ -147,7 +152,7 @@ function endsOf(lines, talk) {
           if (cost < best[i][j].cost) best[i][j] = { cost, a, b };
         }
   const ends = [talk.length];
-  for (let i = lines.length, j = spots.length - 1; i > 0;) {
+  for (let i = lengths.length, j = spots.length - 1; i > 0;) {
     const { a, b } = best[i][j];
     const k = (spots[j] - spots[b]) / (wish[i] - wish[a]);
     for (let n = i - 1; n >= a; n--) ends.unshift(Math.round(spots[b] + (wish[n] - wish[a]) * k));
@@ -157,23 +162,26 @@ function endsOf(lines, talk) {
 }
 
 // The lines that fit in the recording. The rest of the script comes after it, without a voice.
-function linesIn(lines, seconds) {
+function linesIn(lengths, seconds) {
   let room = seconds * FASTEST;
-  if (lines.every((line) => (room -= line.length) >= 0)) return lines;
+  if (lengths.every((length) => (room -= length) >= 0)) return lengths;
   room = seconds * USUAL;
-  return lines.slice(
+  return lengths.slice(
     0,
     Math.max(
       1,
-      lines.findIndex((line) => (room -= line.length) < 0),
+      lengths.findIndex((length) => (room -= length) < 0),
     ),
   );
 }
 
 // [text, from, to] for each word, as shares of the line. Longer words take longer. A short one still takes a moment.
-function spread(line) {
+function spread(line, aloud) {
   const texts = line.trim().split(/\s+/);
-  const weight = (text) => text.length + 6;
+  const weight = (text) =>
+    aloud(text)
+      .split(' ')
+      .reduce((n, word) => n + word.length + 6, 0);
   const all = texts.reduce((n, text) => n + weight(text), 0);
   let at = 0;
   return texts.map((text) => [text, at / all, (at += weight(text)) / all]);

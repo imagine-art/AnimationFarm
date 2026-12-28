@@ -24,7 +24,7 @@ import { route } from './modules/route/index.js';
 import { storyboard } from './modules/save/storyboard.js';
 import { fromLink, toLink } from './modules/share/index.js';
 import { makeMusic, mix, openOwnMusic as openMusic } from './modules/sound/index.js';
-import { timeLines, trimToLimit } from './modules/timing/index.js';
+import { aloud, timeLines, trimToLimit } from './modules/timing/index.js';
 import { alignOwnAudio, canRead, canSpeak, openOwnAudio, speak, statedLength, voices } from './modules/voice/index.js';
 export { microphone, recordingLimit } from './modules/voice/microphone.js';
 import {
@@ -74,7 +74,7 @@ export function makeBoard(script, before, audio, recording) {
   if (before?.scenes) plan.scenes = carryPictures({ oldScenes: before.scenes, newScenes: plan.scenes });
   loadPictures(picturesIn(plan.scenes));
   const lines = plan.scenes.map((s) => s.line);
-  if (audio) return follow(plan, alignOwnAudio({ audio, lines }));
+  if (audio) return follow(plan, alignOwnAudio({ audio, lines, aloud }));
   // A refreshed recording has no sound. Keep its cuts so the same shots still match the paid jobs.
   const clips = recording?.map((duration) => ({ joined: true, audio: { duration } }));
   const timing = timeLines({ lines, clips });

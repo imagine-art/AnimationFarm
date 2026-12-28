@@ -1,9 +1,13 @@
 // Job: decide when each line and word happens.
 // In:  { lines: ['Coffee has a fake key.', ...], clips?: [{ audio: { duration }, words: [{ text, start, end }], mouth?, joined? }] }
 // Out: { duration, scenes: [{ start, dur, words: [{ text, start, end }], speakAt, mouth? }] }   seconds
+// aloud        In: a text   Out: the same with its numbers in words, to measure how long they take. See aloud.js
 // trimToLimit  In: { scenes: [{ dur }], seconds }   Out: { keep, dropped }, both numbers of scenes
 // Word times count from the start of their own scene. With clips, scenes last as long as the voice.
 // Clips that are `joined` come from one recording, so nothing may come between them. A line without a clip is a guess.
+
+import { aloud } from './aloud.js';
+export { aloud };
 
 const LEAD = 0.15;
 const TAIL = 0.45;
@@ -15,10 +19,12 @@ const EPSILON = 1e-9; // adding up the scenes can leave a fraction of an audio s
 
 const split = (line) => line.trim().split(/\s+/);
 
-// Guesses from word length.
-function guess(texts) {
+// Guesses from word length. Without a voice people read the captions, and "1976" is as quick to read as it looks.
+const reading = (text) => 0.2 + text.length * 0.035;
+const speaking = (text) => split(aloud(text)).reduce((sum, word) => sum + reading(word), 0);
+function guess(texts, lasts = reading) {
   let at = 0;
-  return texts.map((text) => ({ text, start: at, end: (at += 0.2 + text.length * 0.035) }));
+  return texts.map((text) => ({ text, start: at, end: (at += lasts(text)) }));
 }
 // The voice's own times when it said the same number of words. Otherwise the guess, stretched to fit the clip.
 function follow(texts, clip) {
@@ -26,7 +32,7 @@ function follow(texts, clip) {
   const said = clip.words ?? [];
   if (said.length === texts.length)
     return texts.map((text, i) => ({ text, start: said[i].start, end: said[i + 1]?.start ?? length }));
-  const words = guess(texts);
+  const words = guess(texts, speaking);
   const k = length / words.at(-1).end;
   return words.map((w, i) => ({ text: w.text, start: w.start * k, end: i === words.length - 1 ? length : w.end * k }));
 }
