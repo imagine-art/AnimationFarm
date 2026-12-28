@@ -67,9 +67,15 @@ const timedScene = (scene) => ({ ...scene, props: cuePictures(scene) });
 export function makeBoard(script, before, audio, recording) {
   const legacy = before?.legacyScript === script;
   const all = linesOf(script, legacy);
-  const { duration: seconds, scenes } = timeLines({ lines: all });
+  // Short lines are joined before they are timed. On its own, each of them counts for the length of the shortest scene,
+  // so a long list would lose its end although all of it fits. Older reels keep the cut they were made with.
+  const joined = legacy || audio || recording ? all : fitLines(all);
+  const { duration, scenes } = timeLines({ lines: joined });
   const { keep } = audio || recording ? { keep: all.length } : trimToLimit({ scenes, seconds: LIMITS.seconds });
-  const plan = planScenes({ lines: fitLines(all.slice(0, keep)), vocabulary });
+  // Over 4,000 letters, fitLines drops the rest. The length that people read stays that of the whole script.
+  const dropped = joined.join('').length < all.join('').length;
+  const seconds = dropped ? timeLines({ lines: all }).duration : duration;
+  const plan = planScenes({ lines: fitLines(joined.slice(0, keep)), vocabulary });
   if (legacy) plan.legacyScript = script; // keep old numbered edits and paid shots until the words change
   if (before?.scenes) plan.scenes = carryPictures({ oldScenes: before.scenes, newScenes: plan.scenes });
   loadPictures(picturesIn(plan.scenes));
