@@ -420,12 +420,16 @@ export async function prepare(board, looks = []) {
 // captions: false for none, true for those of the look, or what the person chose for them. See caption-style.js
 const choiceOf = (captions) => (captions === true ? undefined : captions);
 
+export function overlayWords(ctx, board, look, t, captions = true) {
+  if (!captions) return;
+  const scene = board.scenes[sceneAt(board, t)];
+  drawCaptions(ctx, look, STYLES[look], scene.words, t - scene.start, choiceOf(captions));
+}
+
 // Draws a frame of an AI clip, optionally with the storyboard's captions.
 export function drawOver(ctx, board, picture, t, { captions = true } = {}) {
   if (picture) ctx.drawImage(picture, 0, 0, W, H);
-  if (!captions) return;
-  const scene = board.scenes[sceneAt(board, t)];
-  drawCaptions(ctx, 'film', STYLES.film, scene.words, t - scene.start, choiceOf(captions));
+  overlayWords(ctx, board, 'film', t, captions);
 }
 
 // One quiet line under the picture. The conductor draws it over the last moments of a reel, in any look.

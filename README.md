@@ -201,3 +201,11 @@ The static preview in `pages/` includes its own desktop ZIP. The full app goes i
 Built by [ImagineArt](https://github.com/imagine-art) and licensed under [Apache 2.0](LICENSE).
 
 Thanks to Kay Lousberg for the KayKit characters and sets, and to the people behind collage-motion, Tabler Icons, three.js, Rough.js and gl-transitions. The built-in voices use Kokoro through HeadTTS. Mediabunny saves the video. See [third-party notices](public/THIRD-PARTY-NOTICES.txt) for the full credits and licenses.
+
+### Choose a video shape
+
+In **Export**, choose **Video shape** to preview portrait (1080 × 1920),
+square (1080 × 1080) or landscape (1920 × 1080). The cover PNG and saved
+video follow that choice. Wider frames keep the complete portrait composition
+centred, with a soft background sampled from the scene. Captions and credits
+are drawn only once. Switching sizes leaves the sound and timing alone.

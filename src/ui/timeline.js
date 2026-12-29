@@ -12,6 +12,20 @@ export function timeLabel(seconds) {
 
 export function startTimeline({ player, what, busy, pause, scenes }) {
   const pen = $('#reel').getContext('2d');
+  const shape = $('#frame-format');
+  function resize() {
+    const { width, height } = reel.frameSize(shape.value);
+    const canvas = pen.canvas;
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    canvas.dataset.shape = shape.value;
+    $('#export-format').textContent =
+      (shape.value === 'portrait' ? 'Vertical video · ' : '') + width + ' × ' + height + ' · 30 fps';
+  }
+  resize();
+  shape.addEventListener('change', resize);
   const seek = $('#seek');
   const position = $('#position');
   const cover = $('#cover');
@@ -69,14 +83,14 @@ export function startTimeline({ player, what, busy, pause, scenes }) {
   async function draw() {
     requestAnimationFrame(draw);
     if (document.hidden || screen() !== 'done' || busy() || drawing || !(player.playing || fresh)) return;
-    const { board, look, film, endLine, captions } = what();
+    const { board, look, film, endLine, captions, format } = what();
     if (player.playing && player.time() >= board.duration) player.play(0);
     const t = Math.min(player.time(), board.duration - 0.02);
     fresh = false;
     drawing = true;
     try {
-      if (film) await reel.drawFilm(pen, board, film, t, { endLine, captions });
-      else reel.drawFrame(pen, board, look, t, { endLine, captions });
+      if (film) await reel.drawFilm(pen, board, film, t, { endLine, captions, format });
+      else reel.drawFrame(pen, board, look, t, { endLine, captions, format });
       if (!fresh) {
         showTime(t, board.duration);
         scenes.mark(reel.sceneAt(board, t));
