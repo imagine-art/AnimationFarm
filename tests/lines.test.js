@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fitLines, linesOf } from '../src/modules/plan/lines.js';
+import { fitLines, isIdea, linesOf, wordsOf } from '../src/modules/plan/lines.js';
 import { arrange, putPicture } from '../src/modules/plan/pictures-in-scene.js';
 
 const cases = {
@@ -133,4 +133,18 @@ test('a script made to be slow is still split at once', () => {
   const started = performance.now();
   linesOf('a'.repeat(5000) + ' ' + 'X1. '.repeat(700));
   assert.ok(performance.now() - started < 1000);
+});
+
+test('wordsOf splits a spaceless script into words and leaves a spaced one untouched', () => {
+  assert.deepEqual(wordsOf('Honey can stay good.'), ['Honey', 'can', 'stay', 'good.']);
+  assert.ok(wordsOf('はちみつは何千年も腐らずに保存できます').length > 4);
+  assert.ok(wordsOf('蜂蜜可以保存几千年而不变质').length > 2);
+});
+
+test('a long script without spaces is a finished script, not a topic to expand', () => {
+  const short = '蜂蜜可以保存几千年';
+  const long =
+    '蜂蜜可以保存几千年而不变质蜜蜂用翅膀扇动花蜜直到大部分水分都蒸发掉水分这么少细菌就无法在里面生长所以在埃及古墓里发现的旧罐子仍然可以安全食用真是令人惊讶的事情';
+  assert.equal(isIdea({ words: short }), true); // a short one is still a topic
+  assert.equal(isIdea({ words: long }), false); // a long one would have been one word before, so wrongly a topic
 });

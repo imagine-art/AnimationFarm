@@ -14,6 +14,8 @@ const LIMIT = 180;
 const EPSILON = 1e-9; // adding up the scenes can leave a fraction of an audio sample past the limit
 
 const split = (line) => line.trim().split(/\s+/);
+// A line's words. The conductor passes one that also splits spaceless scripts (Chinese, Japanese, Thai);
+// the default keeps the old behaviour for anything that calls timeLines on its own.
 
 // Guesses from word length.
 function guess(texts) {
@@ -31,12 +33,12 @@ function follow(texts, clip) {
   return words.map((w, i) => ({ text: w.text, start: w.start * k, end: i === words.length - 1 ? length : w.end * k }));
 }
 
-export function timeLines({ lines, clips }) {
+export function timeLines({ lines, clips, toWords = split }) {
   // A recording can fill all three minutes. Only add room around it when that fits.
   const room = clips?.[0]?.joined ? LIMIT - clips.reduce((sum, clip) => sum + clip.audio.duration, 0) : LEAD;
   let start = 0;
   const scenes = lines.map((line, i) => {
-    const texts = split(line);
+    const texts = toWords(line);
     const clip = clips?.[i];
     const lead = clip?.joined ? (i ? 0 : Math.max(0, Math.min(LEAD, room))) : LEAD;
     const later = (part) => ({ ...part, start: part.start + lead, end: part.end + lead });

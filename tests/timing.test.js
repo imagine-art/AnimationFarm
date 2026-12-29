@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { timeLines, trimToLimit } from '../src/modules/timing/index.js';
+import { wordsOf } from '../src/modules/plan/lines.js';
 import { lufs } from '../src/modules/sound/loudness.js';
 import { bounds } from '../src/modules/voice/trim.js';
 
@@ -89,4 +90,18 @@ test('forty scenes of exactly 4.5 seconds fit without losing the last sentence t
   const { duration, scenes } = timeLines({ lines });
   assert.deepEqual(trimToLimit({ scenes, seconds: 180 }), { keep: 40, dropped: 0 });
   assert.equal(duration, 180);
+});
+
+test('a script without spaces gets a word for each word, so a scene is not stuck at the shortest time', () => {
+  const sentence = 'だからエジプトの墓で見つかった古い壺のはちみつも、まだ安全に食べられました。';
+  const asOne = timeLines({ lines: [sentence] }).scenes[0]; // the default still treats it as one word
+  const byWord = timeLines({ lines: [sentence], toWords: wordsOf }).scenes[0];
+  assert.equal(asOne.words.length, 1);
+  assert.ok(byWord.words.length > 8, `${byWord.words.length} words`);
+  assert.ok(byWord.dur > asOne.dur + 1, `${byWord.dur} vs ${asOne.dur}`);
+});
+
+test('a script with spaces is timed exactly as before when word splitting is passed in', () => {
+  const lines = ['Coffee works.', 'It really does, every morning.'];
+  assert.deepEqual(timeLines({ lines, toWords: wordsOf }), timeLines({ lines }));
 });

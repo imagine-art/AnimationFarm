@@ -149,6 +149,9 @@ test('the counter counts, and says so when a script is too long', async ({ page 
   await expect(page.locator('#count')).toHaveText('1 word, about 2 seconds');
   await idea(page).fill('The dog ran all the way home because it was very hungry. '.repeat(50));
   await expect(page.locator('#count')).toHaveText('This is about 4 minutes. The reel will stop at 3 minutes.');
+  // A script without spaces is counted word by word, not as one word.
+  await idea(page).fill('蜂蜜可以保存几千年而不变质。蜜蜂用翅膀扇动花蜜。');
+  await expect(page.locator('#count')).toHaveText(/^\d+ words, about \d+ seconds$/);
 });
 
 test('a swapped picture stays when another line changes', async ({ page }) => {

@@ -24,6 +24,23 @@ const isCapital = (c) => /\p{Lu}/u.test(c);
 const isSmall = (c) => /\p{Ll}/u.test(c);
 const hasWords = (text) => /[\p{L}\p{N}]/u.test(text);
 
+// Scripts that are written without spaces between words: Chinese, Japanese, Thai and the like.
+const SPACELESS = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Thai}\p{sc=Lao}\p{sc=Khmer}\p{sc=Myanmar}]/u;
+const WORD_SEGMENTER = new Intl.Segmenter(undefined, { granularity: 'word' });
+const segment = (run) => {
+  const parts = [...WORD_SEGMENTER.segment(run)].filter((part) => part.isWordLike).map((part) => part.segment);
+  return parts.length ? parts : [run];
+};
+
+// The words of one line, for timing and counting. A spaced script keeps its words and punctuation exactly as before;
+// a run of a spaceless script is split into its own words, so a sentence is no longer counted and timed as one word.
+export function wordsOf(line) {
+  return line
+    .trim()
+    .split(/\s+/)
+    .flatMap((token) => (SPACELESS.test(token) ? segment(token) : [token]));
+}
+
 // A short, unfinished sentence or a single question is a topic. Keep complete scripts as written.
 export function isIdea({ words }) {
   const text = words.trim();
@@ -31,7 +48,7 @@ export function isIdea({ words }) {
     !!text &&
     !/[\r\n]/.test(text) &&
     !/[.!…۔।。！]["'”’»)\]]*$/u.test(text) &&
-    text.split(/\s+/).length <= 40 &&
+    wordsOf(text).length <= 40 &&
     sentences(text).length === 1
   );
 }
