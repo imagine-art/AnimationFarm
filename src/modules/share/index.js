@@ -7,6 +7,8 @@
 // The link holds { v: 1, t: script, l: look, s: swaps, m: mood, c: captions } as JSON, squeezed with deflate-raw and
 // written as base64url. For captions off, h: true replaces c so older editors can still play the reel. e: false leaves out
 // the closing line. p: 2 marks swaps counted using the new sentence cuts. Older links use the original cuts.
+// w: 2 marks a script in another language whose pictures were chosen with the words of that language. Older links and
+// links in English don't have it, and keep the pictures that the English words chose.
 // A missing m matches the music to the look. With neither c nor h the captions follow the look too.
 // Anyone can write a link, so fromLink trusts nothing and answers null for anything it does not expect.
 const PLAY = '#r=';
@@ -17,7 +19,7 @@ const MOST_SCENES = 40;
 const SLOTS = 2;
 const MOODS = ['auto', 'curious', 'calm', 'quest', 'none'];
 
-export async function toLink({ script, look, swaps, cuts, mood, captions, endLine, start }) {
+export async function toLink({ script, look, swaps, cuts, words, mood, captions, endLine, start }) {
   const music = mood === 'auto' ? undefined : mood;
   const style = captions === false ? { h: true } : { c: captions };
   const text = JSON.stringify({
@@ -26,6 +28,7 @@ export async function toLink({ script, look, swaps, cuts, mood, captions, endLin
     l: look,
     s: swaps,
     p: cuts,
+    w: words,
     m: music,
     ...style,
     e: endLine === false ? false : undefined,
@@ -74,7 +77,7 @@ async function unpack(bytes) {
   }
 }
 
-function check({ v, t: script, l: look, s: swaps, p: cuts, m: mood, c: captions, h: hidden, e: endLine }) {
+function check({ v, t: script, l: look, s: swaps, p: cuts, w: words, m: mood, c: captions, h: hidden, e: endLine }) {
   const whole = (n, below) => Number.isInteger(n) && n >= 0 && n < below;
   const name = (text) => typeof text === 'string' && NAME.test(text);
   const swap = (s) =>
@@ -88,6 +91,7 @@ function check({ v, t: script, l: look, s: swaps, p: cuts, m: mood, c: captions,
   const good =
     v === 1 &&
     (cuts === undefined || cuts === 2) &&
+    (words === undefined || words === 2) &&
     typeof script === 'string' &&
     script.trim() !== '' &&
     name(look) &&
@@ -105,6 +109,7 @@ function check({ v, t: script, l: look, s: swaps, p: cuts, m: mood, c: captions,
     look,
     swaps,
     ...(cuts && { cuts }),
+    ...(words && { words }),
     ...(mood && { mood }),
     ...(captions !== undefined && { captions }),
     ...(endLine === false && { endLine }),

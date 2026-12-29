@@ -1,44 +1,43 @@
 // Picks up to two pictures for one line. A line with no good picture gets none.
+import { phrasesIn } from './phrases.js';
 import { formsOf, hints, ODD_NAMES, things } from './words.js';
 
-const LONGEST_PHRASE = 4; // words, as in "save a little"
+const ENGLISH = {
+  things,
+  hints,
+  formsOf,
+  tokensOf: (word) => word.replaceAll('’', "'").match(/[a-z]+(?:['-][a-z]+)*/g) ?? [], // a quote or dash only counts between letters
+  byName: true, // the names of the pictures are English words too
+};
 
-export function choosePictures({ line, vocabulary, most = 2 }) {
-  // Caption words include numbers and punctuation. Keep their positions while matching English phrases.
+// list: the words of another language, see lists.js
+export function choosePictures({ line, vocabulary, most = 2, list = ENGLISH }) {
+  // Caption words include numbers and punctuation. Keep their positions while matching phrases.
   const positions = [];
   const words = line
     .trim()
     .toLowerCase()
-    .replaceAll('’', "'")
     .split(/\s+/)
     .flatMap((word, i) => {
-      const tokens = word.match(/[a-z]+(?:['-][a-z]+)*/g) ?? []; // a quote or dash only counts between letters
+      const tokens = list.tokensOf(word);
       for (const token of tokens) positions.push(i);
       return tokens;
     });
   const known = (name) => Object.hasOwn(vocabulary, name);
-  const named = (name) => (known(name) && !ODD_NAMES.has(name) ? name : undefined);
-
-  // Tries the longest phrase first, so that "ice cream" is not ice.
-  const find = (at, table, names) => {
-    for (let size = Math.min(LONGEST_PHRASE, words.length - at); size > 0; size--) {
-      const start = words.slice(at, at + size - 1);
-      for (const last of formsOf(words[at + size - 1])) {
-        const phrase = [...start, last];
-        const picture = table.get(phrase.join(' ')) ?? (names && named(phrase.join('-')));
-        if (picture && known(picture)) return { picture, size };
-      }
-    }
-  };
-  const all = (table, names, limit) => {
+  const all = (table, byName, limit) => {
+    const lookup = (phrase) => {
+      const picture = table.get(phrase.join(' '));
+      if (picture === null) return null;
+      const name = picture ?? (byName ? phrase.join('-') : '');
+      return known(name) && (picture || !ODD_NAMES.has(name)) ? name : undefined;
+    };
     const found = [];
-    for (let at = 0; at < words.length && found.length < limit;) {
-      const hit = find(at, table, names);
-      if (hit && !found.some((p) => p.icon === hit.picture)) found.push({ icon: hit.picture, word: positions[at] });
-      at += hit?.size ?? 1;
+    for (const { at, means } of phrasesIn({ words, formsOf: list.formsOf, lookup })) {
+      if (!found.some((p) => p.icon === means)) found.push({ icon: means, word: positions[at] });
+      if (found.length === limit) break;
     }
     return found;
   };
-  const best = all(things, true, most);
-  return best.length ? best : all(hints, false, 1);
+  const best = all(list.things, list.byName, most);
+  return best.length ? best : all(list.hints, false, 1);
 }

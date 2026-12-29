@@ -55,6 +55,7 @@ async function create() {
   music.stop();
   voice.stopSample();
   const plan = await ask.plan();
+  await box.ready;
   if (!plan || mine !== creation) return;
   if (!plan.here) return openDesktop(plan.mode);
   if (plan.engineOf('clip') && !video.ready) return video.open();

@@ -40,6 +40,11 @@ test('a draft from an unknown schema version is refused', () => {
   assert.equal(isDraft({ ...good, version: 2 }), false);
 });
 
+test('a draft can say that the words of its own language chose the pictures', () => {
+  assert.equal(isDraft({ ...good, words: 2 }), true);
+  assert.equal(isDraft({ ...good, words: 3 }), false);
+});
+
 test('only known, recent records are restored', () => {
   const now = 1700000000000;
   const ttl = 30 * 24 * 60 * 60 * 1000;

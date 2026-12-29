@@ -1,0 +1,204 @@
+[
+  {
+    "good": ["paw"],
+    "en": "Elephants never forget.",
+    "es": "Los elefantes nunca olvidan.",
+    "fr": "Les éléphants n’oublient jamais.",
+    "de": "Elefanten vergessen nie.",
+    "pt": "Os elefantes nunca esquecem.",
+    "hi": "हाथी कभी नहीं भूलते।",
+    "ur": "ہاتھی کبھی نہیں بھولتے۔"
+  },
+  {
+    "good": ["heart", "droplets"],
+    "en": "Your heart pumps blood through the whole body.",
+    "es": "Tu corazón bombea sangre por todo el cuerpo.",
+    "fr": "Ton cœur pompe le sang dans tout le corps.",
+    "de": "Dein Herz pumpt Blut durch den ganzen Körper.",
+    "pt": "O seu coração bombeia sangue por todo o corpo.",
+    "hi": "आपका दिल पूरे शरीर में खून भेजता है।",
+    "ur": "آپ کا دل پورے جسم میں خون بھیجتا ہے۔"
+  },
+  {
+    "good": ["feather", "tree"],
+    "en": "The birds sing in the tree.",
+    "es": "Los pájaros cantan en el árbol.",
+    "fr": "Les oiseaux chantent dans l’arbre.",
+    "de": "Die Vögel singen im Baum.",
+    "pt": "Os pássaros cantam na árvore.",
+    "hi": "पक्षी पेड़ पर गाते हैं।",
+    "ur": "پرندے درخت پر گاتے ہیں۔"
+  },
+  {
+    "good": ["train", "building"],
+    "en": "The first train left the city.",
+    "es": "El primer tren salió de la ciudad.",
+    "fr": "Le premier train a quitté la ville.",
+    "de": "Der erste Zug verließ die Stadt.",
+    "pt": "O primeiro trem saiu da cidade.",
+    "hi": "पहली ट्रेन शहर से निकली।",
+    "ur": "پہلی ٹرین شہر سے نکلی۔"
+  },
+  {
+    "good": ["snowflake", "mountain"],
+    "en": "It snows on the mountains in winter.",
+    "es": "En invierno nieva en las montañas.",
+    "fr": "En hiver, il neige dans les montagnes.",
+    "de": "Im Winter schneit es in den Bergen.",
+    "pt": "No inverno neva nas montanhas.",
+    "hi": "सर्दियों में पहाड़ों पर बर्फ गिरती है।",
+    "ur": "سردیوں میں پہاڑوں پر برف گرتی ہے۔"
+  },
+  {
+    "good": ["book", "bed", "books"],
+    "en": "She reads a book before she goes to sleep.",
+    "es": "Ella lee un libro antes de dormir.",
+    "fr": "Elle lit un livre avant de dormir.",
+    "de": "Sie liest ein Buch, bevor sie schlafen geht.",
+    "pt": "Ela lê um livro antes de dormir.",
+    "hi": "वह सोने से पहले किताब पढ़ती है।",
+    "ur": "وہ سونے سے پہلے کتاب پڑھتی ہے۔"
+  },
+  {
+    "good": ["credit-card", "building-bank", "coin"],
+    "en": "The bank lent him money.",
+    "es": "El banco le prestó dinero.",
+    "fr": "La banque lui a prêté de l’argent.",
+    "de": "Die Bank hat ihm Geld geliehen.",
+    "pt": "O banco emprestou dinheiro a ele.",
+    "hi": "बैंक ने उसे पैसे उधार दिए।",
+    "ur": "بینک نے اسے پیسے ادھار دیے۔"
+  },
+  {
+    "good": ["planet", "sun", "world"],
+    "en": "The planets move around the sun.",
+    "es": "Los planetas giran alrededor del sol.",
+    "fr": "Les planètes tournent autour du soleil.",
+    "de": "Die Planeten kreisen um die Sonne.",
+    "pt": "Os planetas giram em torno do sol.",
+    "hi": "ग्रह सूरज के चारों ओर घूमते हैं।",
+    "ur": "سیارے سورج کے گرد گھومتے ہیں۔"
+  },
+  {
+    "good": ["chess-king", "building-castle"],
+    "en": "The king lived in a huge castle.",
+    "es": "El rey vivía en un castillo enorme.",
+    "fr": "Le roi vivait dans un château immense.",
+    "de": "Der König lebte in einer riesigen Burg.",
+    "pt": "O rei vivia em um castelo enorme.",
+    "hi": "राजा एक विशाल किले में रहता था।",
+    "ur": "بادشاہ ایک بہت بڑے قلعے میں رہتا تھا۔"
+  },
+  {
+    "good": ["school", "pencil", "calculator"],
+    "en": "The students write an exam.",
+    "es": "Los estudiantes escriben un examen.",
+    "fr": "Les élèves passent un examen.",
+    "de": "Die Schüler schreiben eine Prüfung.",
+    "pt": "Os alunos fazem uma prova.",
+    "hi": "छात्र परीक्षा दे रहे हैं।",
+    "ur": "طالب علم امتحان دے رہے ہیں۔"
+  },
+  {
+    "good": ["device-mobile", "bed", "battery"],
+    "en": "Your phone wakes you up every day.",
+    "es": "Tu teléfono te despierta cada día.",
+    "fr": "Ton téléphone te réveille chaque jour.",
+    "de": "Dein Handy weckt dich jeden Tag.",
+    "pt": "O seu celular acorda você todos os dias.",
+    "hi": "आपका फोन आपको हर दिन जगाता है।",
+    "ur": "آپ کا فون آپ کو ہر روز جگاتا ہے۔"
+  },
+  {
+    "good": ["fish", "ripple"],
+    "en": "Sharks swim in the deep ocean.",
+    "es": "Los tiburones viven en el océano profundo.",
+    "fr": "Les requins vivent dans l’océan profond.",
+    "de": "Haie leben im tiefen Ozean.",
+    "pt": "Os tubarões vivem no oceano profundo.",
+    "hi": "शार्क गहरे समुद्र में रहती हैं।",
+    "ur": "شارک گہرے سمندر میں رہتی ہیں۔"
+  },
+  {
+    "good": ["plane", "cloud"],
+    "en": "The plane flies above the clouds.",
+    "es": "El avión vuela sobre las nubes.",
+    "fr": "L’avion vole au-dessus des nuages.",
+    "de": "Das Flugzeug fliegt über den Wolken.",
+    "pt": "O avião voa acima das nuvens.",
+    "hi": "हवाई जहाज बादलों के ऊपर उड़ता है।",
+    "ur": "ہوائی جہاز بادلوں کے اوپر اڑتا ہے۔"
+  },
+  {
+    "good": ["door", "key", "lock"],
+    "en": "He lost the key to the door.",
+    "es": "Perdió la llave de la puerta.",
+    "fr": "Il a perdu la clé de la porte.",
+    "de": "Er hat den Schlüssel für die Tür verloren.",
+    "pt": "Ele perdeu a chave da porta.",
+    "hi": "उसने दरवाजे की चाबी खो दी।",
+    "ur": "اس نے دروازے کی چابی کھو دی۔"
+  },
+  {
+    "good": ["apple", "stethoscope", "calendar"],
+    "en": "An apple a day keeps the doctor away.",
+    "es": "Una manzana al día mantiene lejos al médico.",
+    "fr": "Une pomme par jour éloigne le médecin.",
+    "de": "Ein Apfel am Tag hält den Arzt fern.",
+    "pt": "Uma maçã por dia mantém o médico longe.",
+    "hi": "रोज एक सेब खाओ और डॉक्टर से दूर रहो।",
+    "ur": "روز ایک سیب کھاؤ اور ڈاکٹر سے دور رہو۔"
+  },
+  {
+    "good": ["music", "brain", "headphones"],
+    "en": "Music changes how your brain works.",
+    "es": "La música cambia tu cerebro.",
+    "fr": "La musique change ton cerveau.",
+    "de": "Musik verändert dein Gehirn.",
+    "pt": "A música muda o seu cérebro.",
+    "hi": "संगीत आपके दिमाग को बदल देता है।",
+    "ur": "موسیقی آپ کے دماغ کو بدل دیتی ہے۔"
+  },
+  {
+    "good": ["swords", "sword", "shield"],
+    "en": "The soldiers lost the battle.",
+    "es": "Los soldados perdieron la batalla.",
+    "fr": "Les soldats ont perdu la bataille.",
+    "de": "Die Soldaten verloren die Schlacht.",
+    "pt": "Os soldados perderam a batalha.",
+    "hi": "सैनिक लड़ाई हार गए।",
+    "ur": "فوجی لڑائی ہار گئے۔"
+  },
+  {
+    "good": ["teapot", "candy", "mug"],
+    "en": "Two spoons of sugar in every cup of tea.",
+    "es": "Dos cucharadas de azúcar en cada taza de té.",
+    "fr": "Deux cuillères de sucre dans chaque tasse de thé.",
+    "de": "Zwei Löffel Zucker in jeder Tasse Tee.",
+    "pt": "Duas colheres de açúcar em cada xícara de chá.",
+    "hi": "हर कप चाय में दो चम्मच चीनी।",
+    "ur": "چائے کے ہر کپ میں دو چمچ چینی۔"
+  },
+  {
+    "good": ["calendar"],
+    "none": true,
+    "en": "Nobody knows exactly how many.",
+    "es": "Nadie sabe exactamente cuántos.",
+    "fr": "Personne ne sait exactement combien.",
+    "de": "Niemand weiß genau, wie viele.",
+    "pt": "Ninguém sabe exatamente quantos.",
+    "hi": "कोई ठीक से नहीं जानता कि कितने।",
+    "ur": "کوئی ٹھیک سے نہیں جانتا کہ کتنے۔"
+  },
+  {
+    "good": ["calendar"],
+    "none": true,
+    "en": "And that is how it began.",
+    "es": "Y así fue como empezó.",
+    "fr": "Et c’est ainsi que cela a commencé.",
+    "de": "Und so hat es angefangen.",
+    "pt": "E foi assim que começou.",
+    "hi": "और इस तरह यह शुरू हुआ।",
+    "ur": "اور یوں یہ شروع ہوا۔"
+  }
+]
