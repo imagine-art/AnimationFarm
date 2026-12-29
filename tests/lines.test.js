@@ -40,6 +40,30 @@ const cases = {
     ['A Ph.D. student found it.', 'He got his Ph.D.', 'Then he quit.'],
   ],
   measures: ['Add 2 tbsp. sugar and 5 lb. 3 oz. flour. Mix.', ['Add 2 tbsp. sugar and 5 lb. 3 oz. flour.', 'Mix.']],
+  'letters with dots': [
+    'The F.B.I. opened in 1908. She joined the F.B.I. Then she quit.',
+    ['The F.B.I. opened in 1908.', 'She joined the F.B.I.', 'Then she quit.'],
+  ],
+  'other names': ['Elvis, a.k.a. the King, sang. We listened.', ['Elvis, a.k.a. the King, sang.', 'We listened.']],
+  companies: [
+    'Warner Bros. released it. Warner Bros. Pictures grew. I work at Warner Bros. It is big. Oil Corp. was split.',
+    [
+      'Warner Bros. released it.',
+      'Warner Bros. Pictures grew.',
+      'I work at Warner Bros.',
+      'It is big.',
+      'Oil Corp. was split.',
+    ],
+  ],
+  'places and offices': [
+    'Fifth Ave. is long. He lives on Fifth Ave. The rent is high. Ft. Worth and the Dept. of Energy agree.',
+    ['Fifth Ave. is long.', 'He lives on Fifth Ave.', 'The rent is high.', 'Ft. Worth and the Dept. of Energy agree.'],
+  ],
+  'more measures': [
+    'It covers 300 sq. miles. Boil it for 3 min. on high. He is 6 ft. He plays.',
+    ['It covers 300 sq. miles.', 'Boil it for 3 min. on high.', 'He is 6 ft.', 'He plays.'],
+  ],
+  'sentences without capitals': ['i like cats. they purr.', ['i like cats.', 'they purr.']],
   'numbered steps': ['1. Wake up.\n2. Drink water\n3. Go out.', ['1. Wake up.', '2. Drink water', '3. Go out.']],
   'numbered steps in one line': [
     '1. Wake up. 2. Drink water. How many? 5. Good.',
