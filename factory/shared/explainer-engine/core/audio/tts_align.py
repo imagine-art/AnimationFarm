@@ -11,6 +11,7 @@ import asyncio
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import tempfile
@@ -69,6 +70,18 @@ async def synthesize_edge_tts(text: str, voice: str, rate: str, out_mp3: str):
     return words, sentences
 
 
+# Chinese and Japanese are written without spaces between the words
+NO_SPACES = re.compile(r"[\u3000-\u30ff\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]")
+
+
+def join_words(words: list) -> str:
+    text = ""
+    for w in words:
+        apart = text and not (NO_SPACES.match(text[-1]) and NO_SPACES.match(w["text"]))
+        text += (" " if apart else "") + w["text"]
+    return text
+
+
 def group_words_to_cues(words: list, max_words: int = 7) -> list:
     if not words:
         return []
@@ -81,7 +94,7 @@ def group_words_to_cues(words: list, max_words: int = 7) -> list:
             cues.append({
                 "start": buf[0]["start"],
                 "end": max(buf[-1]["end"], round(buf[0]["start"] + 0.45, 3)),
-                "text": " ".join(x["text"] for x in buf),
+                "text": join_words(buf),
                 "words": buf[:],
             })
             buf.clear()
@@ -89,7 +102,7 @@ def group_words_to_cues(words: list, max_words: int = 7) -> list:
         cues.append({
             "start": buf[0]["start"],
             "end": max(buf[-1]["end"], round(buf[0]["start"] + 0.45, 3)),
-            "text": " ".join(x["text"] for x in buf),
+            "text": join_words(buf),
             "words": buf[:],
         })
     return cues
@@ -131,8 +144,10 @@ def fallback_offline_tts(text: str, out_wav: str, lang: str) -> tuple:
                 os.unlink(tmp_aiff)
     else:
         # Pure deterministic silent timing track (155 WPM)
-        word_count = max(4, len(text.split()))
-        dur = max(2.5, word_count / 2.6)
+        # Chinese and Japanese have no spaces to count words by. A voice says about 4.5 of their letters in a second.
+        letters = len(NO_SPACES.findall(text))
+        word_count = len(NO_SPACES.sub(" ", text).split())
+        dur = max(2.5, word_count / 2.6 + letters / 4.5)
         subprocess.run([
             "ffmpeg", "-y", "-f", "lavfi", "-i", f"anullsrc=r=48000:cl=stereo:d={dur:.2f}", out_wav
         ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
