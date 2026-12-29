@@ -197,7 +197,8 @@ summary:hover {
   cursor: default;
 }
 .go select,
-#caption-style select {
+#caption-style select,
+#gif-part select {
   grid-column: 1 / -1;
   width: 100%;
   min-width: 0;

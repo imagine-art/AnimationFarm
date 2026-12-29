@@ -307,6 +307,17 @@ body[data-state='done'] #timeline {
 #export-info[inert] #downloads {
   opacity: 0.6;
 }
+#gif-part {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 0;
+}
+#gif-part label {
+  flex: none;
+  margin: 0;
+  font-size: 14px;
+}
 #downloads span {
   display: block;
   color: var(--link);

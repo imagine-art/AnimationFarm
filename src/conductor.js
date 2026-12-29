@@ -271,8 +271,17 @@ export async function saveStoryboard({ board, look, film, signal, onProgress }) 
   return storyboard({ board, ...FRAME, drawFrame, signal, onProgress }).finally(() => reader?.close());
 }
 
+// at: the moment on the slider. seconds: the length, or 0 for the whole scene. over: what goes on top of the picture
+export async function saveGif({ board, look, film, at, seconds, signal, onProgress, ...over }) {
+  const { partOf, saveGif } = await import('./modules/save/gif.js');
+  const part = partOf({ at, seconds, scene: board.scenes[sceneAt(board, at)], duration: board.duration });
+  const reader = film && { shots: film.shots, ...(await film.fork()) }; // the preview keeps its place
+  const paint = (ctx, t) => (film ? drawFilm(ctx, board, reader, t, over) : drawFrame(ctx, board, look, t, over));
+  return saveGif({ ...FRAME, ...part, drawFrame: paint, signal, onProgress }).finally(() => reader?.close());
+}
+
 // Answers { blob, name }. The name comes from the first words, with plain letters only.
-export async function saveReel({ board, look, clips, mood, track, film, endLine, captions, onProgress, signal }) {
+export async function saveReel({ board, look, clips, mood, track, film, onProgress, signal, ...over }) {
   const [{ saveVideo }, audio] = await Promise.all([
     import('./modules/save/index.js'),
     soundOf({ board, look, clips, mood, track }),
@@ -284,10 +293,7 @@ export async function saveReel({ board, look, clips, mood, track, film, endLine,
     seconds: board.duration,
     fps: FPS,
     audio,
-    drawFrame: (ctx, t) =>
-      film
-        ? drawFilm(ctx, board, film, t, { endLine, captions })
-        : drawFrame(ctx, board, look, t, { endLine, captions }),
+    drawFrame: (ctx, t) => (film ? drawFilm(ctx, board, film, t, over) : drawFrame(ctx, board, look, t, over)),
     onProgress,
     signal,
   });

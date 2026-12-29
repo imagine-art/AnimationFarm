@@ -45,7 +45,7 @@ export function startSaving({ what, waiting, say, onStart, onEnd, narrator }) {
       $(part).inert = on;
   }
   function forget() {
-    files.cancelStoryboard();
+    files.cancelDrawing();
     file = null;
     share.hidden = true;
     describe();
@@ -142,10 +142,10 @@ function startFiles(what) {
   const status = $('#download-status');
   const voice = $('#narration');
   const captions = $('#subtitles');
-  const sheet = $('#storyboard');
+  const [sheet, gif] = [$('#storyboard'), $('#gif')];
   let drawing;
   let session = 0;
-  function cancelStoryboard() {
+  function cancelDrawing() {
     if (!drawing) return;
     drawing.abort();
     drawing = undefined;
@@ -180,44 +180,61 @@ function startFiles(what) {
     return new Blob([text], { type: 'text/plain;charset=utf-8' });
   });
   bind('#narration', 'Voice track', 'wav', reel.narration);
-  sheet.onclick = async () => {
-    if (drawing || sheet.disabled) return;
-    const mine = (drawing = new AbortController());
-    const settings = what();
-    status.textContent = 'Preparing the storyboard…';
-    try {
-      const blob = await reel.saveStoryboard({
-        ...settings,
-        signal: mine.signal,
-        onProgress: (fraction) => {
-          if (drawing === mine) status.textContent = 'Preparing the storyboard, ' + Math.round(fraction * 100) + '%';
-        },
-      });
-      if (drawing !== mine) return;
-      const name = reel.fileName(settings.board.scenes[0].line) + '-storyboard.html';
-      download(new File([blob], name, { type: blob.type }));
-      status.textContent = 'Storyboard saved. Open it in a browser to print or save as PDF.';
-    } catch {
-      if (drawing === mine) status.textContent = 'Could not save the storyboard. Please try again.';
-    } finally {
-      if (drawing === mine) drawing = undefined;
-    }
-  };
+  // Files that take a while. One at a time, and a change to the reel stops it.
+  function draw(id, { name, ending, saved, make }) {
+    const button = $(id);
+    button.onclick = async () => {
+      if (drawing || button.disabled) return;
+      const mine = (drawing = new AbortController());
+      const settings = what();
+      status.textContent = `Preparing the ${name}…`;
+      try {
+        const blob = await make({
+          ...settings,
+          signal: mine.signal,
+          onProgress: (fraction) => {
+            if (drawing === mine) status.textContent = `Preparing the ${name}, ${Math.round(fraction * 100)}%`;
+          },
+        });
+        if (drawing !== mine) return;
+        download(new File([blob], reel.fileName(settings.board.scenes[0].line) + ending, { type: blob.type }));
+        status.textContent = saved(blob);
+      } catch {
+        if (drawing === mine) status.textContent = `Could not save the ${name}. Please try again.`;
+      } finally {
+        if (drawing === mine) drawing = undefined;
+      }
+    };
+  }
+  draw('#storyboard', {
+    name: 'storyboard',
+    ending: '-storyboard.html',
+    saved: () => 'Storyboard saved. Open it in a browser to print or save as PDF.',
+    make: reel.saveStoryboard,
+  });
+  draw('#gif', {
+    name: 'GIF',
+    ending: '.gif',
+    saved: ({ size }) => `GIF saved to your downloads. It is ${(size / 1e6).toFixed(1)} MB.`,
+    make: (settings) =>
+      reel.saveGif({ ...settings, at: $('#seek').valueAsNumber, seconds: Number($('#gif-length').value) }),
+  });
   return {
-    cancelStoryboard,
+    cancelDrawing,
     describe(clips, waiting) {
       voice.hidden = !clips?.length;
       captions.disabled = waiting;
-      sheet.disabled = waiting;
+      sheet.disabled = gif.disabled = waiting;
       const timing = waiting
         ? ' Caption timing will be ready with the voice.'
         : clips?.[0]?.joined
           ? ' Caption timing is estimated for your recording.'
           : '';
-      $('#download-hint').textContent = 'Drag the slider under the video to choose a cover.' + timing;
+      $('#download-hint').textContent =
+        'Drag the slider under the video to choose a cover and where the GIF starts.' + timing;
     },
     reset() {
-      cancelStoryboard();
+      cancelDrawing();
       session++;
       status.textContent = '';
     },

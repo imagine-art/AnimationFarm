@@ -227,11 +227,21 @@
           <div id="downloads">
             <button id="cover" type="button" disabled>Cover image <span>PNG</span></button>
             <button id="storyboard" type="button">Storyboard <span>HTML</span></button>
+            <button id="gif" type="button">Short clip <span>GIF</span></button>
             <button id="subtitles" type="button">Captions <span>SRT</span></button>
             <button id="script-txt" type="button">Script <span>TXT</span></button>
             <button id="narration" type="button" hidden>Voice only <span>WAV</span></button>
           </div>
-          <p id="download-hint">Drag the slider under the video to choose a cover.</p>
+          <div id="gif-part">
+            <label for="gif-length">GIF length</label
+            ><select id="gif-length">
+              <option value="3">3 seconds</option>
+              <option value="6">6 seconds</option>
+              <option value="10">10 seconds</option>
+              <option value="0">The whole scene</option>
+            </select>
+          </div>
+          <p id="download-hint">Drag the slider under the video to choose a cover and where the GIF starts.</p>
           <p id="download-status" role="status"></p>
           <button id="return-edit" type="button" class="link">Back to editing</button>
         </section>
@@ -336,7 +346,10 @@
           Wait until the app opens. Then open this video there, with your words and the style.
           <details>
             <summary>Does the app address show a different port?</summary>
-            <label>Use the number after localhost: <select id="app-port"></select></label>
+            <label
+              >Use the number after localhost:
+              <select id="app-port"></select
+            ></label>
           </details>
           <a id="open-there" class="mid quiet" href="http://localhost:4321/" target="_blank" rel="noopener"
             >Open this video there</a
