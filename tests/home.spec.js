@@ -104,6 +104,38 @@ test('the homepage finds a creator by name, and the words can wait for the board
   await expect(page.locator('#script')).toHaveValue('');
 });
 
+test('confirming a typed character does not choose a style or move focus', async ({ page }) => {
+  await open(page, '/');
+  await pick(page).click();
+  const input = picker(page).getByLabel('Find a category or creator');
+  await input.fill('clayr');
+  await expect(picker(page).getByRole('option')).toHaveCount(1);
+  for (const key of ['ArrowDown', 'Enter']) {
+    await input.dispatchEvent('keydown', { key, isComposing: true, bubbles: true });
+    await expect(input).toBeFocused();
+  }
+  // Some browsers report the last key of a composition as 229 after isComposing has cleared.
+  await input.dispatchEvent('keydown', { key: 'Enter', keyCode: 229, bubbles: true });
+  await expect(picker(page)).toBeVisible();
+  await input.press('Enter');
+  await expect(pick(page)).toHaveAccessibleName('Copying Clayrified');
+});
+
+test('composition keys stay in the directory search until the text is committed', async ({ page }) => {
+  await open(page, '/');
+  const search = field(page);
+  await search.fill('clayr');
+  await expect(page.locator('#found [role=option]').first()).toBeVisible();
+  for (const key of ['ArrowDown', 'Escape', 'Enter']) {
+    await search.dispatchEvent('keydown', { key, isComposing: true, bubbles: true });
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue('clayr');
+    await expect(search).not.toHaveAttribute('aria-activedescendant');
+  }
+  await search.press('ArrowDown');
+  await expect(search).toHaveAttribute('aria-activedescendant', 'found-0');
+});
+
 test('a shared reel keeps its own style, and switching styles beside a reel keeps the creator', async ({ page }) => {
   const words = 'Coffee has a fake key. It jams the lock.';
   const creator = addressOf('Clayrified').split('id=')[1];

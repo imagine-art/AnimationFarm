@@ -124,6 +124,7 @@ export function startPicker({ box, choose, real = false }) {
   }
   field.addEventListener('input', draw);
   field.addEventListener('keydown', (e) => {
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.key === 'ArrowDown') go(0);
     else if (e.key === 'Enter' && field.value.trim() && options[0]) choose(options[0].item);
     else if (e.key !== 'Enter') return;

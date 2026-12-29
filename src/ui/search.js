@@ -114,13 +114,14 @@ export function startSearch({ front, words: before }) {
   field.addEventListener('input', show);
   field.addEventListener('focus', show);
   field.addEventListener('keydown', (e) => {
+    if (e.isComposing || e.keyCode === 229) return;
     const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
     if (step && options.length) {
       e.preventDefault();
       if (panel.hidden) show();
       choose(at < 0 ? (step > 0 ? 0 : options.length - 1) : (at + step + options.length) % options.length);
       options[at].scrollIntoView({ block: 'nearest' });
-    } else if (e.key === 'Enter' && !e.isComposing) {
+    } else if (e.key === 'Enter') {
       e.preventDefault();
       const words = field.value.trim();
       if (options[at] && !panel.hidden) options[at].click();
@@ -132,6 +133,7 @@ export function startSearch({ front, words: before }) {
     }
   });
   addEventListener('keydown', (e) => {
+    if (e.isComposing || e.keyCode === 229) return;
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || $('dialog[open]');
     const hot = (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing);
     if (!hot || $('dialog[open]')) return;
