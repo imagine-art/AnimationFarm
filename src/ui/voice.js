@@ -190,6 +190,10 @@ export function startVoice({ script, onChange, beforeRecord }) {
       return chosen()?.kind === 'builtin' && !able.saved ? able.megabytes : 0;
     },
     stopSample,
+    detachRecording() {
+      touched = true;
+      use('');
+    },
     // What somebody chose by hand, or undefined while the style decides.
     get picked() {
       return touched ? used : undefined;

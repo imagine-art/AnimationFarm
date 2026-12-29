@@ -29,6 +29,7 @@ export function startResult({ box, voice, video, music, captions, writer }) {
   const scenes = startScenes({
     onJump: (i) => play(board.scenes[i].start),
     onPicture: changePicture,
+    edit: () => ({ board, box, voice, say, make, reading, busy: saving.busy }),
     propsOf: (i) => board.scenes[i].props,
   });
   const what = () => ({
@@ -60,7 +61,6 @@ export function startResult({ box, voice, video, music, captions, writer }) {
     announceProgress(words, k);
   }
 
-  // ---------- making ----------
   function begin() {
     stop();
     job = new AbortController();
