@@ -38,9 +38,9 @@ const voice = startVoice({
     music.stop();
   },
 });
-const writer = startWriter({ box, voice, music, onReady: create }); // before anything waits, because it empties the address bar after OpenRouter
-const video = startAiVideo({ box, style: () => style, onReady: create });
 const captions = startCaptions();
+const writer = startWriter({ box, voice, music, captions, onReady: create }); // before anything waits, because it empties the address bar after OpenRouter
+const video = startAiVideo({ box, style: () => style, onReady: create });
 const result = startResult({ box, voice, video, music, captions, writer });
 ask = startAsk({ box, voice, music, captions, writer });
 let style; // a promise of the style that is being copied

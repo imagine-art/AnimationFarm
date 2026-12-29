@@ -343,6 +343,30 @@ test('the voice that somebody chose is still there after OpenRouter', async ({ p
   await expect(page.locator('#voice')).toHaveValue('builtin/bf_emma');
 });
 
+for (const on of [true, false])
+  test(`captions that are ${on ? 'styled' : 'off'} and the end line stay as chosen after OpenRouter`, async ({
+    page,
+  }) => {
+    await pretendOpenRouter(page);
+    await start(page, { text: 'The dog ran home.' });
+    await create(page);
+    await made(page);
+    await page.locator('[data-step="export"]').click();
+    if (on) await press(page, 'Clean box');
+    else await page.locator('#captions').uncheck();
+    await page.locator('#endline').uncheck();
+    await press(page, 'Change the words');
+    await idea(page).fill(IDEA);
+    await create(page);
+    await goToOpenRouter(page);
+    await page.getByText('Authorize').click();
+    await made(page);
+    await expect(page.locator('#endline')).not.toBeChecked();
+    await expect(page.locator('#captions')).toBeChecked({ checked: on });
+    await expect(page.locator('#caption-position')).toHaveValue(on ? 'bottom' : 'top');
+    await expect(page.locator('#caption-background')).toHaveValue(on ? 'dark' : 'none');
+  });
+
 for (const [what, options] of [
   ['a refused code', { exchange: 403 }],
   ['a lost connection', { exchange: 'lost' }],
