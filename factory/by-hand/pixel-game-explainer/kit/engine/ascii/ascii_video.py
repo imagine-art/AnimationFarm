@@ -85,6 +85,8 @@ class Page:
         return (c * (DARK + (1 - DARK) * g[..., None]) * 255).astype(np.uint8)
 
 
+# From Python 3.12 on, an f-string is not one string any more but a start, middles and an end, with code between them
+PARTS = {getattr(tokenize, f'{kind}STRING_{part}', None) for kind in 'FT' for part in ('START', 'MIDDLE', 'END')} - {None}
 INK = {'word': (255, 122, 138), 'text': (166, 218, 149), 'number': (245, 180, 110), 'note': (110, 118, 150), 'call': (130, 170, 255), 'plain': (214, 220, 240)}
 
 
@@ -103,7 +105,7 @@ def code_strip(path, line=33, size=23, left=84):
         kind = 'plain'
         if t.type == tokenize.COMMENT:
             kind = 'note'
-        elif t.type == tokenize.STRING:
+        elif t.type == tokenize.STRING or t.type in PARTS:
             kind = 'text'
         elif t.type == tokenize.NUMBER:
             kind = 'number'
@@ -111,7 +113,9 @@ def code_strip(path, line=33, size=23, left=84):
             kind = 'word' if keyword.iskeyword(t.string) else 'call' if toks[k + 1].string == '(' else 'plain'
         elif t.type != tokenize.OP:
             continue
-        for j, part in enumerate(t.string.split('\n')):
+        # Of a doubled brace, Python hands over only the first
+        text = t.string + t.string[-1] if t.type in PARTS and t.string[-1:] in ('{', '}') else t.string
+        for j, part in enumerate(text.split('\n')):
             x = left + (t.start[1] if j == 0 else 0) * step
             d.text((x, (t.start[0] - 1 + j) * line), part, fill=INK[kind], font=font)
     return np.asarray(im), line, len(rows)
