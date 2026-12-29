@@ -347,8 +347,11 @@ export function drawLineChart(ctx, stage, box, values, progress, {
 } = {}) {
   if (!values || values.length < 2) return null;
   const p = clamp(progress, 0, 1);
-  const lo = minVal !== null ? minVal : Math.min(...values) * 0.9;
-  const hi = maxVal !== null ? maxVal : Math.max(...values) * 1.08;
+  // Room below the lowest and above the highest value. For a negative one that is further from zero, not closer to it.
+  const least = Math.min(...values);
+  const most = Math.max(...values);
+  const lo = minVal !== null ? minVal : least * (least < 0 ? 1.08 : 0.9);
+  const hi = maxVal !== null ? maxVal : most * (most < 0 ? 0.9 : 1.08);
   const span = Math.max(1e-6, hi - lo);
 
   const { x, y, w, h } = box;
