@@ -53,9 +53,7 @@ async function build() {
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping;
   const scene = new THREE.Scene();
-  const env = new THREE.PMREMGenerator(renderer);
-  scene.environment = env.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.45;
+  lightEnv(renderer, scene);
   const sky = new THREE.HemisphereLight('#ffffff', '#8a7a9a', 1.1);
   const sun = new THREE.DirectionalLight('#fff1d6', 2.6);
   sun.position.set(-3.2, 6, 5);
@@ -74,7 +72,7 @@ async function build() {
       ? places.scene.children[0].children.map((c) => [c.name, c])
       : places.scene.children.map((c) => [c.name, c]),
   );
-  return {
+  const world = {
     canvas,
     renderer,
     scene,
@@ -87,7 +85,30 @@ async function build() {
     sets: new Map(),
     icons: new Map(),
     size: 0,
+    lost: false,
   };
+  // The browser can take the graphics away (a driver restart, too little memory, a backgrounded tab).
+  // Without preventDefault it never gives them back; three.js reloads its own models, but the room light below
+  // was baked once, so it must be baked again, and the frame cache must be dropped so the next frame is redrawn.
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    world.lost = true;
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    lightEnv(renderer, scene);
+    world.last = null;
+    world.lost = false;
+  });
+  return world;
+}
+
+// Bakes the soft room light into the scene. Done again whenever the graphics come back.
+function lightEnv(renderer, scene) {
+  scene.environment?.dispose();
+  const env = new THREE.PMREMGenerator(renderer);
+  scene.environment = env.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.45;
+  env.dispose();
 }
 
 // ---------- one frame ----------
@@ -110,6 +131,11 @@ const placeOf = (scene) => sideOf(scene.actors[0]?.at) * shotOf(scene).aside;
 // kind: 'toy' | 'clay'. shapes: { icon: lines }. width: how many points wide it is drawn. Fewer is faster.
 export function draw3d(ctx, board, index, kind, t, shapes, width) {
   const s = stage;
+  // While the graphics are gone the canvas holds a stale frame. Drawing it would freeze a saved video with no
+  // sign of trouble, so stop instead. The preview loop catches this and tries again; the save reports it.
+  if (s.lost || s.renderer.getContext().isContextLost()) {
+    throw Object.assign(new Error('The graphics are not ready'), { code: 'RENDER_LOST' });
+  }
   const sc = board.scenes[index];
   const local = Math.max(0, t - sc.start);
   // Clay holds each pose for a few frames, so the last picture can be used again.
