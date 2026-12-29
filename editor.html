@@ -57,8 +57,17 @@
                   <div class="under">
                     <span id="idea-note">An idea is enough. If you have a script, paste it.</span>
                     <span id="count"></span>
+                    <button class="link" id="open-script" type="button">Open a file</button
+                    ><input
+                      id="scriptfile"
+                      type="file"
+                      accept=".docx,.txt,.srt,.vtt,text/plain,text/vtt,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                      aria-label="Choose your script"
+                      hidden
+                    />
                     <button class="link" id="clear" type="button" hidden>Clear</button>
                   </div>
+                  <p id="script-note" class="hint" role="status" hidden></p>
                   <p id="draft-note" class="hint" role="status" hidden></p>
                   <p id="need" role="alert" hidden></p>
                   <div id="where-title" class="lab">Where should we make it?</div>
@@ -336,7 +345,10 @@
           Wait until the app opens. Then open this video there, with your words and the style.
           <details>
             <summary>Does the app address show a different port?</summary>
-            <label>Use the number after localhost: <select id="app-port"></select></label>
+            <label
+              >Use the number after localhost:
+              <select id="app-port"></select
+            ></label>
           </details>
           <a id="open-there" class="mid quiet" href="http://localhost:4321/" target="_blank" rel="noopener"
             >Open this video there</a

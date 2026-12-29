@@ -69,8 +69,12 @@ textarea::placeholder {
   font-size: 14px;
   line-height: 24px;
 }
-#clear {
+#open-script {
   margin-left: auto;
+}
+#ask.dropping #script {
+  border-color: var(--brand);
+  background: var(--brand-quiet);
 }
 /* Whoever has a script needs its length, and not the hint that an idea is enough. */
 .under:has(#count:not(:empty)) #idea-note,
@@ -79,6 +83,13 @@ textarea::placeholder {
 }
 .under .link {
   padding: 0;
+}
+#script-note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
 }
 #need {
   margin: 8px 0 0;

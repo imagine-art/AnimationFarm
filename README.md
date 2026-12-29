@@ -77,7 +77,7 @@ Save [SHA256SUMS](https://github.com/imagine-art/AnimationFarm/releases/latest/d
 
 1. On the homepage or in **Creators**, press a card. Its window shows the creator's profile and best videos.
 2. Press **Create a video like this**. The board opens with that style. You can also open **New video** and choose a creator or a category there. Nothing is made without a choice.
-3. Say what your video is about. An idea is enough. If you have a script, paste it, with a short sentence for each scene.
+3. Say what your video is about. An idea is enough. If you have a script, paste it or press **Open a file**, with a short sentence for each scene.
 4. Choose where to make it, and press **Create video**.
 
 You don't choose tools. The style says what its videos need, and the app picks the rest: who writes the script, which voice reads it, and whether the scenes are animated on your device or made by a video tool. One line under the button says what will happen and what it costs. It asks for an account only when a step can't be done without one.
@@ -109,6 +109,8 @@ When the video is ready, **Watch** it, **Edit** a picture or turn off the closin
 ### Save the parts you need
 
 In **Export**, drag the slider under your reel to pause on a frame. The arrow keys move it one frame at a time, and Page Up and Page Down move it one second. Select **Cover image** to save that frame as a 1080 × 1920 PNG.
+
+**Open a file** under the script box reads the words of a Word document (.docx), a text file, or SRT or VTT subtitles. You can also drop the file on the box. From subtitles it takes the words, not the times. The file stays on your device. **Bring back my words** undoes it. For a PDF, an old .doc file or a document with a password, copy the words and paste them.
 
 The editor saves one draft in this browser for 30 days after your last edit. **Clear** removes it. Reopen the editor to continue with your words, picture choices, music setting, captions and closing credit. Choose your uploaded files again. The draft leaves out API keys, paid job IDs and the files themselves.
 

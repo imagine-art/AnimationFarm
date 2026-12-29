@@ -39,6 +39,7 @@ import {
 } from './modules/writer/index.js';
 
 export const FRAME = { width: W, height: H };
+export { openScript } from './modules/script-file/index.js';
 export { subtitles } from './modules/save/subtitles.js';
 export { narration } from './modules/save/narration.js';
 export { canDraw, canRead, canSpeak, cleanAnswer, openOwnAudio, prepare, requestText, sceneAt, pathsOf, voices };

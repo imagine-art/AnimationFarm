@@ -10,6 +10,11 @@ const WORDS = {
   AUDIO_TOO_BIG: 'That file is bigger than 50 MB. Please use a smaller one, like an MP3.',
   PICTURE_UNREADABLE: 'That picture could not be opened. Try a JPG, PNG, WebP or SVG.',
   PICTURE_TOO_BIG: 'That picture is too big. Please use a smaller one.',
+  SCRIPT_KIND:
+    'That kind of file does not work here. Try a Word document (.docx), a text file, or SRT or VTT subtitles.',
+  SCRIPT_UNREADABLE: 'That file could not be opened. Try to save it again, or paste your words.',
+  SCRIPT_EMPTY: 'There are no words in that file.',
+  SCRIPT_TOO_BIG: 'That file is bigger than 25 MB. Paste your words instead.',
   LOOK_FAILED: 'The 3D look did not load. Check your connection and pick it again.',
   MUSIC_UNREADABLE: 'That music could not be opened. Try an MP3, WAV or M4A.',
   MUSIC_TOO_LONG: 'That track is longer than 10 minutes. Please use a shorter one.',

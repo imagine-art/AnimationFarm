@@ -10,6 +10,7 @@ import { allowCores, watchForTouch } from './ui/cores.js';
 import { startDesktop } from './ui/desktop.js';
 import { $, show } from './ui/page.js';
 import { startResult } from './ui/result.js';
+import { startScriptFile } from './ui/script-file.js';
 import { startShell } from './ui/shell.js';
 import { startSource } from './ui/source.js';
 import { startVoice } from './ui/voice.js';
@@ -46,6 +47,7 @@ ask = startAsk({ box, voice, music, captions, writer });
 let style; // a promise of the style that is being copied
 const source = startSource({ box, front, onStyle: (coming) => ask.follow((style = coming)) });
 startGuide();
+startScriptFile({ box });
 const openDesktop = startDesktop({ box, source, music, voice, captions });
 
 // Create video. The style says what has to happen. The person is asked only for what nobody else can give: the words, an

@@ -32,6 +32,7 @@ test('it asks what the video is about and where to make it, and nothing else', a
   const asked = page.locator('#ask :is(textarea, input, select, summary, button):visible');
   expect(await asked.evaluateAll((all) => all.map((el) => el.id || el.value || el.textContent))).toEqual([
     'script',
+    'open-script', // another way to answer the first question, and nobody has to use it
     'hybrid',
     'local',
     'make',
