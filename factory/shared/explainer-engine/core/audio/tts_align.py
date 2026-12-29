@@ -11,6 +11,7 @@ import asyncio
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import tempfile
@@ -112,7 +113,8 @@ def probe_duration(media_path: str) -> float:
 def fallback_offline_tts(text: str, out_wav: str, lang: str) -> tuple:
     """Offline fallback using macOS `say` if available, else clean silence paced at natural WPM."""
     os.makedirs(os.path.dirname(os.path.abspath(out_wav)), exist_ok=True)
-    clauses = [s.strip() for s in text.replace("。", ".").replace("！", "!").split(".") if s.strip()]
+    # A dot inside "3.5" or "imagine.art" does not end a sentence
+    clauses = [s.strip() for s in re.split(r"。|\.+(?=\s|$)", text.replace("！", "!")) if s.strip()]
     if not clauses:
         clauses = [text.strip() or "Explainer video"]
 
