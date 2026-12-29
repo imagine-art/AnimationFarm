@@ -75,6 +75,31 @@ test('voice-only WAV and separate captions follow the same recording, even with 
   const end = cues.at(-1).split('\n')[1].split(' --> ')[1];
   expect(end).toMatch(/^00:00:06,\d{3}$/);
   expect(Number(end.slice(6).replace(',', '.'))).toBeCloseTo(seconds, 2);
+  const vtt = await download(page, '#webvtt', 'vtt', 'text/vtt');
+  expect(vtt.toString('utf8')).toBe('WEBVTT\n\n' + srt.toString('utf8').replace(/,(?=\d{3})/g, '.'));
+  const track = await page.evaluate(async (text) => {
+    const video = document.createElement('video');
+    const captions = document.createElement('track');
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/vtt' }));
+    try {
+      const ready = new Promise((done, reject) => {
+        captions.onload = done;
+        captions.onerror = reject;
+      });
+      captions.src = url;
+      video.append(captions);
+      document.body.append(video);
+      captions.track.mode = 'hidden';
+      await ready;
+      return Array.from(captions.track.cues, (cue) => [cue.startTime, cue.endTime, cue.text]);
+    } finally {
+      video.remove();
+      URL.revokeObjectURL(url);
+    }
+  }, vtt.toString('utf8'));
+  expect(track.map((cue) => cue[2].replaceAll('\n', ' ')).join(' ')).toBe(script);
+  expect(track[0][0]).toBe(0);
+  expect(track.at(-1)[1]).toBeCloseTo(seconds, 2);
 });
 
 test('script TXT keeps one line per scene without voice or captions', async ({ page }) => {
@@ -136,7 +161,7 @@ test('every browser: the storyboard opens offline and leaves the paused preview 
   expect(await page.locator('img').evaluateAll((imgs) => new Set(imgs.map((img) => img.src)).size)).toBe(3);
 });
 
-test('caption timing waits for the voice and both files become available together', async ({ page }) => {
+test('caption timing waits for the voice and both formats become available together', async ({ page }) => {
   const ready = Promise.withResolvers();
   await page.route('**/local/status', (route) => route.fulfill({ json: { voices: [{ id: 'test', name: 'Test' }] } }));
   await page.route('**/local/voice', async (route) => {
@@ -147,12 +172,14 @@ test('caption timing waits for the voice and both files become available togethe
   await useVoice(page, 'local/test');
   await showExport(page);
   await expect(page.locator('#subtitles')).toBeDisabled();
+  await expect(page.locator('#webvtt')).toBeDisabled();
   await expect(page.locator('#storyboard')).toBeDisabled();
   await expect(page.locator('#narration')).toBeHidden();
   ready.resolve();
   await expect(page.locator('#narration')).toBeVisible();
   await expect(page.locator('#narration')).toBeEnabled();
   await expect(page.locator('#subtitles')).toBeEnabled();
+  await expect(page.locator('#webvtt')).toBeEnabled();
   await expect(page.locator('#export-time')).toContainText('0:06');
   await expect(page.locator('#storyboard')).toBeEnabled();
 });

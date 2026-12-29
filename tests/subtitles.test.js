@@ -71,6 +71,16 @@ test('script formatting and blank lines cannot introduce extra subtitle cues', (
   assert.doesNotMatch(srt, /[<\r]/);
 });
 
+test('WebVTT keeps the same cut times and escapes markup after wrapping', () => {
+  const words = [{ text: 'A & B <tag> --> &lt; ♥', start: 0, end: 1 }];
+  const board = { duration: 1.25, scenes: [{ start: 0, dur: 1.25, words }] };
+  assert.equal(
+    subtitles(board, 'vtt'),
+    'WEBVTT\n\n1\n00:00:00.000 --> 00:00:01.250\nA &amp; B &lt;tag&gt; --&gt; &amp;lt; ♥\n\n',
+  );
+  assert.equal(subtitles(board), '1\n00:00:00,000 --> 00:00:01,250\nA & B ＜tag＞ --＞ &lt; ♥\n\n');
+});
+
 test('arrows and hearts look the same in the subtitles as in the video', () => {
   const words = [{ text: 'I <3 it -> yes', start: 0, end: 2 }];
   assert.match(subtitles({ duration: 2, scenes: [{ start: 0, dur: 2, words }] }), /^I ＜3 it -＞ yes$/m);

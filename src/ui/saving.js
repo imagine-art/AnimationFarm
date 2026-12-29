@@ -141,7 +141,7 @@ function download(file) {
 function startFiles(what) {
   const status = $('#download-status');
   const voice = $('#narration');
-  const captions = $('#subtitles');
+  const captions = [$('#subtitles'), $('#webvtt')];
   const sheet = $('#storyboard');
   let drawing;
   let session = 0;
@@ -175,6 +175,7 @@ function startFiles(what) {
   }
   bind('#cover', 'Cover image', 'png', () => new Promise((done) => $('#reel').toBlob(done)));
   bind('#subtitles', 'Captions', 'srt', (board) => new Blob([reel.subtitles(board)], { type: 'application/x-subrip' }));
+  bind('#webvtt', 'Captions', 'vtt', (board) => new Blob([reel.subtitles(board, 'vtt')], { type: 'text/vtt' }));
   bind('#script-txt', 'Script', 'txt', (board) => {
     const text = board.scenes.map((scene) => scene.line).join('\n');
     return new Blob([text], { type: 'text/plain;charset=utf-8' });
@@ -207,7 +208,7 @@ function startFiles(what) {
     cancelStoryboard,
     describe(clips, waiting) {
       voice.hidden = !clips?.length;
-      captions.disabled = waiting;
+      for (const button of captions) button.disabled = waiting;
       sheet.disabled = waiting;
       const timing = waiting
         ? ' Caption timing will be ready with the voice.'

@@ -60,8 +60,13 @@ function groups(words) {
   }
 }
 
-export function subtitles({ scenes, duration }) {
-  let srt = '';
+// Web players read WebVTT text as markup. Escape the text after wrapping so entities don't change the line breaks.
+const escapeVtt = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+
+export function subtitles({ scenes, duration }, format = 'srt') {
+  const vtt = format === 'vtt';
+  const time = (ms) => (vtt ? stamp(ms).replace(',', '.') : stamp(ms));
+  let file = vtt ? 'WEBVTT\n\n' : '';
   let number = 0;
   let from = 0;
   for (const scene of scenes) {
@@ -77,9 +82,10 @@ export function subtitles({ scenes, duration }) {
       const cut = ms(scene.start + cue.end);
       const to = remaining ? Math.min(stop - remaining, Math.max(from + 1, cut)) : stop;
       if (to <= from) continue;
-      srt += `${++number}\n${stamp(from)} --> ${stamp(to)}\n${plain(cue.text)}\n\n`;
+      const text = vtt ? escapeVtt(cue.text) : plain(cue.text);
+      file += `${++number}\n${time(from)} --> ${time(to)}\n${text}\n\n`;
       from = to;
     }
   }
-  return srt;
+  return file;
 }

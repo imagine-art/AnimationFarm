@@ -116,7 +116,7 @@ The editor saves one draft in this browser for 30 days after your last edit. **C
 
 Under **Show captions in the video** you choose how the captions look. Press a ready-made style, such as **Bold yellow** or **One word**, or set each part in the menus, which a phone keeps behind **Customize**: the position, the size, the colour of the spoken word, a box behind the words, what the spoken word does, and ALL CAPS. A link to your reel keeps these choices.
 
-For a video you can caption in another editor, switch off **Show captions in the video** before you save. **Captions** downloads an editable SRT file with the same base name as your video. Wait for any narration to finish so the timing matches. For the words alone, choose **Script TXT** to download one line per scene without timestamps.
+For a video you can caption in another editor, switch off **Show captions in the video** before you save. Choose **Captions SRT** for an editor or **Captions VTT** for a web player. Both files use the same base name as your video. Wait for any narration to finish so the timing matches. For the words alone, choose **Script TXT** to download one line per scene without timestamps.
 
 **Voice only** saves a 48 kHz WAV with the pauses from your video. It leaves out the music and sound effects. The button appears when a voice or recording is ready.
 
