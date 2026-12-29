@@ -190,6 +190,15 @@ export function startVoice({ script, onChange, beforeRecord }) {
       return chosen()?.kind === 'builtin' && !able.saved ? able.megabytes : 0;
     },
     stopSample,
+    get projectId() {
+      return used;
+    },
+    async loadProject(id, recording) {
+      await filled;
+      touched = true;
+      if (recording) choices.set(OWN, { kind: OWN, ...recording });
+      use(recording ? OWN : id !== OWN && choices.has(id) ? id : '');
+    },
     // What somebody chose by hand, or undefined while the style decides.
     get picked() {
       return touched ? used : undefined;
