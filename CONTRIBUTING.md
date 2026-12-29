@@ -44,6 +44,16 @@ Real creators are in [factory/creators.json](factory/creators.json), with the da
 
 [The architecture](docs/architecture.md) explains how the parts fit together.
 
+### Add a language
+
+A script gets its pictures, moods and places from a list of words. [words.js](src/modules/plan/words.js) has the English ones, and every other language has a file of its own, such as [spanish-words.js](src/modules/plan/spanish-words.js). You need to know the language well, but you don't need to write code.
+
+1. Copy the list of a similar language and translate it. [lists.js](src/modules/plan/lists.js) explains each part. Leave a word out when it often means something else, or put it in a phrase. A wrong picture is worse than none.
+2. Add the file to `LISTS` in [lists.js](src/modules/plan/lists.js). It's loaded only when somebody writes in that language.
+3. In [language.js](src/modules/plan/language.js), add the small words that every text is full of to `COMMON`. If the language is in `OTHERS`, move them from there. A language with an alphabet of its own needs a line in `languageOf` instead.
+4. Add your translation to every sentence in [sentences-in-other-languages.json](tests/sentences-in-other-languages.json), and to `STORY` and `FILES` in [languages.test.js](tests/languages.test.js).
+5. Run `node --test tests/languages.test.js`. It shows which sentences got a wrong picture. Then make a reel from a real script and look at every scene.
+
 ### Check the frames
 
 The browser tests need Chrome. The desktop ZIP is generated with Node.js, so no external `zip` command is needed. Packaging tests use PowerShell and Windows `tar.exe` on Windows, and `unzip` and `tar` on macOS or Linux. If Chrome is missing, install it with `npx playwright install chrome`. These examples use a POSIX shell.

@@ -219,6 +219,7 @@ export function startWriter({ box, voice, music, onReady }) {
     signal.throwIfAborted();
     box.setScript(script);
     box.asIs = true;
+    await box.ready;
     if (!online) return;
     const picking = reel.betterPictures({ script, service, key: secret, signal });
     const found = await Promise.race([picking.catch(() => {}), wait(PATIENCE)]);

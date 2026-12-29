@@ -19,13 +19,15 @@ import {
   vocabulary,
 } from './modules/pictures/index.js';
 import { carryPictures, checkBoard, cuePictures, LIMITS, planScenes, putPicture } from './modules/plan/index.js';
+import { languageOf, loadWords, picturesFor } from './modules/plan/index.js';
 import { fitLines, isIdea, linesOf } from './modules/plan/lines.js';
 import { route } from './modules/route/index.js';
 import { storyboard } from './modules/save/storyboard.js';
 import { fromLink, toLink } from './modules/share/index.js';
 import { makeMusic, mix, openOwnMusic as openMusic } from './modules/sound/index.js';
 import { timeLines, trimToLimit } from './modules/timing/index.js';
-import { alignOwnAudio, canRead, canSpeak, openOwnAudio, speak, statedLength, voices } from './modules/voice/index.js';
+import { alignOwnAudio, canSpeak, openOwnAudio, speak, statedLength, voices } from './modules/voice/index.js';
+import { canRead as voiceCanRead } from './modules/voice/index.js';
 export { microphone, recordingLimit } from './modules/voice/microphone.js';
 import {
   browserAi,
@@ -41,9 +43,10 @@ import {
 export const FRAME = { width: W, height: H };
 export { subtitles } from './modules/save/subtitles.js';
 export { narration } from './modules/save/narration.js';
-export { canDraw, canRead, canSpeak, cleanAnswer, openOwnAudio, prepare, requestText, sceneAt, pathsOf, voices };
-export { addOwnPicture, browserAi, computerAi, connect, finishConnect, isIdea, ownPicture, writeScript };
-
+export { canDraw, canSpeak, cleanAnswer, openOwnAudio, prepare, requestText, sceneAt, pathsOf, voices };
+// The built-in voice reads English. Only the planner can say whether a Latin-script line is English.
+export const canRead = ({ text, voice }) => voiceCanRead({ text, voice, english: languageOf(text) === 'en' });
+export { addOwnPicture, browserAi, computerAi, connect, finishConnect, isIdea, loadWords, ownPicture, writeScript };
 // ---------- the storyboard ----------
 const loadPictures = (names) =>
   loadShapes(Object.fromEntries(names.map((name) => [name, ownPicture(name) ?? pathsOf(name)])));
@@ -69,8 +72,10 @@ export function makeBoard(script, before, audio, recording) {
   const all = linesOf(script, legacy);
   const { duration: seconds, scenes } = timeLines({ lines: all });
   const { keep } = audio || recording ? { keep: all.length } : trimToLimit({ scenes, seconds: LIMITS.seconds });
-  const plan = planScenes({ lines: fitLines(all.slice(0, keep)), vocabulary });
+  const english = before?.englishScript === script;
+  const plan = planScenes({ lines: fitLines(all.slice(0, keep)), vocabulary, english });
   if (legacy) plan.legacyScript = script; // keep old numbered edits and paid shots until the words change
+  if (english) plan.englishScript = script; // the same for pictures from before other languages had their own words
   if (before?.scenes) plan.scenes = carryPictures({ oldScenes: before.scenes, newScenes: plan.scenes });
   loadPictures(picturesIn(plan.scenes));
   const lines = plan.scenes.map((s) => s.line);
@@ -100,9 +105,10 @@ export async function setPicture(board, index, { slot, icon, restore }) {
   await prepare(board);
 }
 
-// The person's own pictures come first until they type a word, so that they can use one again.
-export const searchPictures = ({ text }) => [...(text.trim() ? [] : ownPictures().toReversed()), ...search({ text })];
-
+// The person's own pictures come first until they type a word. Words in the language of the script are found too.
+export const searchPictures = ({ text }) => [
+  ...new Set([...(text.trim() ? [] : ownPictures().toReversed()), ...search({ text }), ...picturesFor(text)]),
+];
 // ---------- pictures from the AI that wrote the script ----------
 // The lines go to the service that wrote them. Answers what usePictures needs, or throws.
 export async function betterPictures({ script, ...account }) {
@@ -126,7 +132,6 @@ export function usePictures(board, better) {
   loadPictures(picturesIn(board.scenes));
   return found;
 }
-
 // ---------- links ----------
 // The browser can hand back an old or damaged draft after visiting a writing service.
 // The person's own pictures are gone after that visit, so those scenes come back without them.
@@ -139,7 +144,7 @@ export function readDraft(value) {
 
 // Drafts and links keep picture changes but never the person's own files.
 export function swapsOf(script, board) {
-  const own = makeBoard(script, { legacyScript: board.legacyScript }).board;
+  const own = makeBoard(script, { legacyScript: board.legacyScript, englishScript: board.englishScript }).board;
   return board.scenes.flatMap((scene, i) => {
     const original = own.scenes[i];
     if (original?.line !== scene.line) return []; // a recording can hold more lines than the link opens
@@ -157,13 +162,15 @@ export function makeLink({ script, look, board, mood, captions, endLine, start }
   if (mood === 'own') mood = 'auto';
   if (captions) captions = captionChanges(captions) ?? (start ? {} : undefined);
   const cuts = swaps.length && board.legacyScript !== script ? 2 : undefined;
-  return toLink({ script: script.slice(0, LONGEST_IN_LINK), look, swaps, cuts, mood, captions, endLine, start });
+  const words = board?.englishScript !== script && languageOf(script) !== 'en' ? 2 : undefined;
+  return toLink({ script: script.slice(0, LONGEST_IN_LINK), look, swaps, cuts, words, mood, captions, endLine, start });
 }
 const LONGEST_IN_LINK = 12_000; // letters. A reel uses 4,000 at most
 
-export function draftBoard({ script, look, swaps, cuts }) {
+export async function draftBoard({ script, look, swaps, cuts, words }) {
   const legacyScript = !cuts && (swaps.length || look === 'film') ? script : undefined;
-  const { board } = makeBoard(script, { legacyScript });
+  await loadWords(script);
+  const { board } = makeBoard(script, { legacyScript, englishScript: words ? undefined : script });
   for (const [index, slot, icon] of swaps)
     if (board.scenes[index] && (icon === null || hasPicture(icon)))
       board.scenes[index] = timedScene(putPicture({ scene: board.scenes[index], index, slot, icon }));
@@ -179,7 +186,7 @@ export async function openLink(hash) {
   const { script, look, mood = 'auto', endLine = true } = link;
   const styled = link.captions !== undefined;
   const captions = link.captions === false ? false : captionStyle(link.captions);
-  const board = draftBoard(link);
+  const board = await draftBoard(link);
   return captions !== null && checkBoard(board).ok ? { script, look, board, mood, captions, endLine, styled } : null;
 }
 

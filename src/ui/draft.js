@@ -7,8 +7,9 @@ export async function startDraft({ box, music, voice, captions, resume }) {
   const guest = () => document.body.classList.contains('guest') || location.hash.startsWith('#r=');
   const work = resume && (await reel.draft());
   // Firefox may have already filled the same words before IndexedDB opens. Restore their settings too.
-  if (work && !guest() && (!box.script || box.script === work.script)) {
-    box.board = reel.draftBoard(work);
+  const board = work && (await reel.draftBoard(work));
+  if (board && !guest() && (!box.script || box.script === work.script)) {
+    box.board = board;
     box.setScript(work.script, work.recording);
     if (work.asIs) box.asIs = true;
     if (work.look) box.pick(work.look, work.from);
@@ -56,6 +57,7 @@ export async function startDraft({ box, music, voice, captions, resume }) {
       pictures: reel.hasUploads(board),
       swaps: reel.swapsOf(box.script, board),
       cuts: board.legacyScript === box.script ? undefined : 2,
+      words: board.englishScript === box.script ? undefined : 2,
     });
   }
   let look = box.look;
