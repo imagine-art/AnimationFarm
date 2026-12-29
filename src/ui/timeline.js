@@ -69,14 +69,14 @@ export function startTimeline({ player, what, busy, pause, scenes }) {
   async function draw() {
     requestAnimationFrame(draw);
     if (document.hidden || screen() !== 'done' || busy() || drawing || !(player.playing || fresh)) return;
-    const { board, look, film, endLine, captions } = what();
+    const { board, look, film, endLine, captions, logo } = what();
     if (player.playing && player.time() >= board.duration) player.play(0);
     const t = Math.min(player.time(), board.duration - 0.02);
     fresh = false;
     drawing = true;
     try {
-      if (film) await reel.drawFilm(pen, board, film, t, { endLine, captions });
-      else reel.drawFrame(pen, board, look, t, { endLine, captions });
+      if (film) await reel.drawFilm(pen, board, film, t, { endLine, captions, logo });
+      else reel.drawFrame(pen, board, look, t, { endLine, captions, logo });
       if (!fresh) {
         showTime(t, board.duration);
         scenes.mark(reel.sceneAt(board, t));

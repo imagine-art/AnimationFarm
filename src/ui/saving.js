@@ -79,6 +79,7 @@ export function startSaving({ what, waiting, say, onStart, onEnd, narrator }) {
       download(file);
       share.hidden =
         settings.clips !== what().clips ||
+        settings.logo !== what().logo || // it was still being opened when the save began
         !(matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] }));
       words = name.endsWith('.webm') ? 'Saved to your downloads as a WebM file.' : 'Saved to your downloads.';
       if (early)

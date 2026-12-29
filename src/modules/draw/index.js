@@ -12,6 +12,7 @@ import { figure } from './figure.js';
 import { pixelBg, quantize } from './pixel.js';
 import { captions as drawCaptions, fontOf } from './captions.js';
 export { CAPTION_PRESETS, captionChanges, captionStyle } from './caption-style.js';
+export { drawLogo } from './logo.js';
 import { sceneAt } from './scene-at.js';
 import { sketchBg, sketchProp } from './sketch.js';
 import { mouthAt } from './speaking.js';

@@ -1,5 +1,6 @@
 // The person's own picture, such as a photo or a logo. It stays in this tab and is never sent anywhere.
 // addOwnPicture  In: File   Out: its name, such as 'own-1'. Fails with PICTURE_TOO_BIG or PICTURE_UNREADABLE
+// openLogo       In: File   Out: { image, light, title }. It fails the same way, and is not one of the pictures for scenes
 // ownPicture     In: that name   Out: { image, light, title }, or undefined
 //   image: a canvas without the empty edges. light: true for a pale logo, which needs something dark behind it.
 
@@ -17,11 +18,15 @@ export const ownPictures = () => [...own.keys()];
 export const isOwnName = (name) => name.startsWith(PREFIX);
 
 export async function addOwnPicture(file) {
-  if (file.size > BIGGEST) throw fail('PICTURE_TOO_BIG');
-  const cut = await open(file);
+  const picture = await openLogo(file);
   const name = `${PREFIX}${own.size + 1}`;
-  own.set(name, { ...cut, title: file.name });
+  own.set(name, picture);
   return name;
+}
+
+export async function openLogo(file) {
+  if (file.size > BIGGEST) throw fail('PICTURE_TOO_BIG');
+  return { ...(await open(file)), title: file.name };
 }
 
 async function open(file) {

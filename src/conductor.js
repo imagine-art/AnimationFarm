@@ -3,11 +3,12 @@ import * as catalog from './modules/catalog/index.js';
 import { planShots } from './modules/clips/index.js';
 export { filmPrice, makeFilm } from './modules/clips/index.js';
 import { canDraw, draw, drawEndLine, drawOver, FPS, H, loadShapes, prepare, sceneAt, W } from './modules/draw/index.js';
-import { captionChanges, captionStyle } from './modules/draw/index.js';
+import { captionChanges, captionStyle, drawLogo } from './modules/draw/index.js';
 export { CAPTION_PRESETS, captionStyle } from './modules/draw/index.js';
 export { find } from './modules/find/index.js';
 export { draft, keepDraft } from './modules/drafts/index.js';
 export { isSaved, opened, recent, saved, toggle } from './modules/keep/index.js';
+export { openLogo } from './modules/pictures/index.js';
 import {
   addOwnPicture,
   hasPicture,
@@ -207,20 +208,21 @@ export const startLink = ({ look, ...choices }) =>
 
 // ---------- one frame ----------
 const END = 1.5; // seconds that the closing line shows
-function closing(ctx, board, look, t, { endLine, captions }) {
+function closing(ctx, board, look, t, { endLine, captions, logo }) {
+  if (logo) drawLogo(ctx, logo, captions);
   if (endLine && t >= board.duration - END) drawEndLine(ctx, look, captions);
 }
-export function drawFrame(ctx, board, look, t, { small, endLine, captions } = {}) {
+export function drawFrame(ctx, board, look, t, { small, endLine, captions, logo } = {}) {
   draw(ctx, board, look, t, { small, captions });
-  closing(ctx, board, look, t, { endLine, captions });
+  closing(ctx, board, look, t, { endLine, captions, logo });
 }
-export async function drawFilm(ctx, board, film, t, { endLine, captions } = {}) {
+export async function drawFilm(ctx, board, film, t, { endLine, captions, logo } = {}) {
   const at = Math.max(
     0,
     film.shots.findLastIndex((s) => t >= s.start),
   );
   drawOver(ctx, board, await film.frame(at, t - film.shots[at].start), t, { captions });
-  closing(ctx, board, 'film', t, { endLine, captions });
+  closing(ctx, board, 'film', t, { endLine, captions, logo });
 }
 
 // ---------- AI video with ImagineArt ----------
@@ -272,7 +274,8 @@ export async function saveStoryboard({ board, look, film, signal, onProgress }) 
 }
 
 // Answers { blob, name }. The name comes from the first words, with plain letters only.
-export async function saveReel({ board, look, clips, mood, track, film, endLine, captions, onProgress, signal }) {
+// over: what goes on top of the picture, { endLine, captions, logo }
+export async function saveReel({ board, look, clips, mood, track, film, onProgress, signal, ...over }) {
   const [{ saveVideo }, audio] = await Promise.all([
     import('./modules/save/index.js'),
     soundOf({ board, look, clips, mood, track }),
@@ -284,10 +287,7 @@ export async function saveReel({ board, look, clips, mood, track, film, endLine,
     seconds: board.duration,
     fps: FPS,
     audio,
-    drawFrame: (ctx, t) =>
-      film
-        ? drawFilm(ctx, board, film, t, { endLine, captions })
-        : drawFrame(ctx, board, look, t, { endLine, captions }),
+    drawFrame: (ctx, t) => (film ? drawFilm(ctx, board, film, t, over) : drawFrame(ctx, board, look, t, over)),
     onProgress,
     signal,
   });

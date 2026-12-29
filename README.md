@@ -116,6 +116,8 @@ The editor saves one draft in this browser for 30 days after your last edit. **C
 
 Under **Show captions in the video** you choose how the captions look. Press a ready-made style, such as **Bold yellow** or **One word**, or set each part in the menus, which a phone keeps behind **Customize**: the position, the size, the colour of the spoken word, a box behind the words, what the spoken word does, and ALL CAPS. A link to your reel keeps these choices.
 
+To put your logo on the whole video, press **Add your logo** in **Export** and choose a JPG, PNG, WebP or SVG up to 25 MB. It stands in a corner in every look and in AI video, clear of the captions, and you choose the corner and the size. A soft glow keeps it readable, and a see-through logo stays see-through. The cover image has it too. The storyboard and links leave it out. The logo stays on your device and is gone when you load the page again.
+
 For a video you can caption in another editor, switch off **Show captions in the video** before you save. **Captions** downloads an editable SRT file with the same base name as your video. Wait for any narration to finish so the timing matches. For the words alone, choose **Script TXT** to download one line per scene without timestamps.
 
 **Voice only** saves a 48 kHz WAV with the pauses from your video. It leaves out the music and sound effects. The button appears when a voice or recording is ready.
@@ -158,7 +160,7 @@ Toy and Clay need WebGL 2. Try Paper if your device struggles with 3D. See [the 
 
 ## What stays on your device?
 
-The app has no server of its own and no analytics. Your recording, your own pictures and your video stay on your device. The profiles and videos of creators come straight from Instagram, in its own player.
+The app has no server of its own and no analytics. Your recording, your own pictures, your logo and your video stay on your device. The profiles and videos of creators come straight from Instagram, in its own player.
 
 **A remix link contains your script.** Anyone with it can read the words, see your look and picture changes and edit a copy. Links also keep your music setting, including **No music**. Older links use **Match the style**. Links leave out the voice choice and recording. They also leave out your own pictures, and show one of ours for that word instead. Send the saved video if you want someone else to hear your narration. A `localhost` link only works on your computer while the app is running.
 

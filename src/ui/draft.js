@@ -2,7 +2,7 @@
 import * as reel from '../conductor.js';
 import { $ } from './page.js';
 
-export async function startDraft({ box, music, voice, captions, resume }) {
+export async function startDraft({ box, music, voice, captions, logo, resume }) {
   const note = $('#draft-note');
   const guest = () => document.body.classList.contains('guest') || location.hash.startsWith('#r=');
   const work = resume && (await reel.draft());
@@ -18,6 +18,7 @@ export async function startDraft({ box, music, voice, captions, resume }) {
     voice.restore(work.recording || work.voice === 'own' ? '' : work.voice);
     const files = [
       work.pictures && 'pictures',
+      work.logo && 'logo',
       (work.voice === 'own' || work.recording) && 'narration',
       work.mood === 'own' && 'music',
     ].filter(Boolean);
@@ -54,6 +55,7 @@ export async function startDraft({ box, music, voice, captions, resume }) {
       endLine: $('#endline').checked,
       recording: box.filming ? (box.clips?.map(({ audio }) => audio.duration) ?? box.recording) : undefined,
       pictures: reel.hasUploads(board),
+      logo: Boolean(logo.chosen),
       swaps: reel.swapsOf(box.script, board),
       cuts: board.legacyScript === box.script ? undefined : 2,
     });

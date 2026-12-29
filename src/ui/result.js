@@ -12,7 +12,7 @@ const READY = 'Your reel is ready.';
 const MUTED = 'Click or tap for sound.';
 const A_WHILE = 60_000; // milliseconds before the page says that the voice is slow
 
-export function startResult({ box, voice, video, music, captions, writer }) {
+export function startResult({ box, voice, video, music, captions, logo, writer }) {
   let job = new AbortController(); // everything that belongs to the reel being made. Leaving the reel cancels it
   let board;
   let look;
@@ -39,6 +39,7 @@ export function startResult({ box, voice, video, music, captions, writer }) {
     ...music.chosen,
     endLine: $('#endline').checked,
     captions: captions.chosen,
+    logo: logo.chosen,
   });
   const timeline = startTimeline({ player, what, busy: () => saving.busy, pause, scenes });
   const saving = startSaving({
@@ -253,7 +254,7 @@ export function startResult({ box, voice, video, music, captions, writer }) {
     await sound();
   }
   $('#endline').addEventListener('change', changed);
-  captions.onChange(changed);
+  for (const part of [captions, logo]) part.onChange(changed);
 
   // A finished file and the link belong to the reel as it was, so both are made again.
   function changed() {
@@ -285,8 +286,7 @@ export function startResult({ box, voice, video, music, captions, writer }) {
 
   return {
     make,
-    // Plays the reel that is inside a link. Answers false when the link is damaged.
-    // It plays with music only, because a voice is downloaded only after someone asks for it.
+    // Plays the reel in a link, with music only: a voice is downloaded only on request. False when the link is damaged.
     async openLink(hash) {
       const shared = await reel.openLink(hash);
       if (!shared) return false;

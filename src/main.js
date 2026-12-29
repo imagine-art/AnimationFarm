@@ -3,6 +3,7 @@ import { startAiVideo } from './ui/ai-video.js';
 import { startAsk } from './ui/ask.js';
 import { startCaptions } from './ui/captions.js';
 import { startGuide } from './ui/guide.js';
+import { startLogo } from './ui/logo.js';
 import { startMusic } from './ui/music.js';
 import { LOOKS, startBox } from './ui/box.js';
 import { startDraft } from './ui/draft.js';
@@ -41,7 +42,8 @@ const voice = startVoice({
 const writer = startWriter({ box, voice, music, onReady: create }); // before anything waits, because it empties the address bar after OpenRouter
 const video = startAiVideo({ box, style: () => style, onReady: create });
 const captions = startCaptions();
-const result = startResult({ box, voice, video, music, captions, writer });
+const logo = startLogo();
+const result = startResult({ box, voice, video, music, captions, logo, writer });
 ask = startAsk({ box, voice, music, captions, writer });
 let style; // a promise of the style that is being copied
 const source = startSource({ box, front, onStyle: (coming) => ask.follow((style = coming)) });
@@ -90,7 +92,7 @@ box.begin();
 const started = isStart(); // loading the page once more would lose the script
 await openLink();
 const cameEmpty = !started && !isLink() && !writer.cameBack;
-await startDraft({ box, music, voice, captions, resume: cameEmpty });
+await startDraft({ box, music, voice, captions, logo, resume: cameEmpty });
 await source.begin();
 writer.resume();
 addEventListener('hashchange', openLink); // a link pasted into a page that is already open

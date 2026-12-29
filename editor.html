@@ -222,6 +222,32 @@
               </div>
             </div>
           </div>
+          <div id="logo" role="group" aria-label="Your logo">
+            <canvas id="logo-picture" aria-hidden="true" hidden></canvas>
+            <button id="logo-add" type="button">Add your logo</button>
+            <button id="logo-remove" type="button" class="link" hidden>Remove logo</button>
+            <input id="logo-file" type="file" accept="image/*" aria-label="Choose your logo" hidden />
+            <p id="logo-note" role="status"></p>
+            <div id="logo-menus" hidden>
+              <div>
+                <label for="logo-position">Logo position</label
+                ><select id="logo-position">
+                  <option value="top-right">Top right</option>
+                  <option value="top-left">Top left</option>
+                  <option value="bottom-right">Bottom right</option>
+                  <option value="bottom-left">Bottom left</option>
+                </select>
+              </div>
+              <div>
+                <label for="logo-size">Logo size</label
+                ><select id="logo-size">
+                  <option value="normal">Normal</option>
+                  <option value="small">Small</option>
+                  <option value="large">Large</option>
+                </select>
+              </div>
+            </div>
+          </div>
           <p id="save-hint">Keep this tab open while your video saves as MP4 or WebM.</p>
           <h3>Download separately</h3>
           <div id="downloads">
@@ -336,7 +362,10 @@
           Wait until the app opens. Then open this video there, with your words and the style.
           <details>
             <summary>Does the app address show a different port?</summary>
-            <label>Use the number after localhost: <select id="app-port"></select></label>
+            <label
+              >Use the number after localhost:
+              <select id="app-port"></select
+            ></label>
           </details>
           <a id="open-there" class="mid quiet" href="http://localhost:4321/" target="_blank" rel="noopener"
             >Open this video there</a
