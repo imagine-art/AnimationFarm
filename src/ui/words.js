@@ -16,6 +16,7 @@ const WORDS = {
   MUSIC_TOO_BIG: 'That file is bigger than 50 MB. Please use a smaller one, like an MP3.',
   NO_ENCODER: 'This browser cannot save video. Open this page in Chrome, Edge or Safari 26.',
   SAVE_FAILED: 'The video did not finish. Close other tabs and press Save video again.',
+  RENDER_LOST: 'The graphics stopped while saving, so the video was not finished. Press Save video to try again.',
   AI_BUSY: 'The free AI service is busy. Try again in a minute, or use another way below.',
   HELPER_CLOSED: 'The app on your computer was closed. Open AnimationFarm again and try once more.',
   WRITER_FAILED: 'The writer on this computer stopped. Close other big programs and try again.',

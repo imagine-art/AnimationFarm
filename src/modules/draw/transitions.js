@@ -57,6 +57,16 @@ function start(width, height) {
   if (!gl) return;
   gl.canvas.width = width;
   gl.canvas.height = height;
+  // If the browser takes the graphics away, it only gives them back after preventDefault. The buffer, textures
+  // and compiled effects are then gone, so build them again; without this the reel would lose its transitions.
+  canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
+  canvas.addEventListener('webglcontextrestored', () => {
+    programs.clear();
+    setup();
+  });
+  setup();
+}
+function setup() {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
@@ -71,10 +81,11 @@ function start(width, height) {
       gl.texParameteri(gl.TEXTURE_2D, k, v);
   }
 }
-// from, to: canvases of the same size. k: 0 to 1. Draws the mix on ctx. Without WebGL it is a plain cut.
+// from, to: canvases of the same size. k: 0 to 1. Draws the mix on ctx. Without WebGL, or while the graphics
+// are gone, it is a plain cut: the next scene was already drawn under this, so leaving it shows a clean cut.
 export function transition(ctx, from, to, look, index, k) {
   if (gl === undefined) start(from.width, from.height);
-  if (!gl) return;
+  if (!gl || gl.isContextLost()) return;
   const list = EFFECTS[look];
   const { width, height } = gl.canvas;
   const q = program(list[index % list.length], width / height);
