@@ -1,3 +1,4 @@
+import { editScene } from './scene-order.js';
 // The list beside the reel: each line with its pictures, and the search that swaps them.
 import * as reel from '../conductor.js';
 import { $, element, icon, screen } from './page.js';
@@ -23,10 +24,23 @@ function thumb(name) {
 const KEPT = 'A photo or a logo. It stays on this device, so a link to your reel shows one of our pictures instead.';
 
 // propsOf answers the pictures that a scene has right now. The rows are drawn again only after new art has loaded.
-export function startScenes({ onJump, onPicture, propsOf }) {
+export function startScenes({ onJump, onPicture, edit, propsOf }) {
   const list = $('#scenes');
   let shown = -1;
   let history;
+
+  function onEdit(index, action) {
+    const state = edit();
+    if (state.busy || screen() !== 'done') return;
+    if (state.reading) return state.say('Wait for the narration to finish before editing scenes.');
+    return editScene({
+      ...state,
+      index,
+      action,
+      makeBoard: reel.makeBoard,
+      focus: (i) => list.children[i]?.querySelector('.line')?.focus(),
+    });
+  }
 
   function fill({ board, pictures, focus }) {
     if (!focus) history = board.scenes.map(() => ({ undo: [], redo: [] }));
@@ -65,6 +79,18 @@ export function startScenes({ onJump, onPicture, propsOf }) {
         action('Undo', undo, redo);
         action('Redo', redo, undo);
         item.append(row);
+        const actions = element('div', { className: 'pics' });
+        for (const [label, disabled] of [
+          ['Move up', i === 0],
+          ['Move down', i === board.scenes.length - 1],
+          ['Duplicate', false],
+          ['Delete', board.scenes.length === 1],
+        ]) {
+          const button = element('button', { className: 'link', disabled, onclick: () => onEdit(i, label) }, label);
+          button.setAttribute('aria-label', label + ' scene ' + (i + 1));
+          actions.append(button);
+        }
+        item.append(actions);
         return item;
       }),
     );
