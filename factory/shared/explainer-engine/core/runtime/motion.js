@@ -224,9 +224,10 @@ export function lerpColor(hexA, hexB, t) {
 export function formatCompact(value, decimals = 1) {
   const abs = Math.abs(value);
   const sign = value < 0 ? "-" : "";
-  if (abs >= 1e9) return `${sign}${(abs / 1e9).toFixed(decimals)}B`;
-  if (abs >= 1e6) return `${sign}${(abs / 1e6).toFixed(decimals)}M`;
-  if (abs >= 1e3) return `${sign}${(abs / 1e3).toFixed(decimals)}K`;
+  // The unit is chosen after rounding, so that 999,950 is 1.0M and not 1000.0K
+  for (const [unit, below, letter] of [[1e9, 1e6, "B"], [1e6, 1e3, "M"], [1e3, 1, "K"]]) {
+    if (abs >= unit || Number((abs / below).toFixed(decimals)) >= 1000) return `${sign}${(abs / unit).toFixed(decimals)}${letter}`;
+  }
   return `${sign}${decimals > 0 ? abs.toFixed(decimals) : Math.round(abs)}`;
 }
 
