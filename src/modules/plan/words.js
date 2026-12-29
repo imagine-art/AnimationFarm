@@ -302,10 +302,11 @@ export const ODD_NAMES = new Set(
 export function formsOf(word) {
   const forms = [word];
   const add = (end, put = '') => {
-    if (word.length > end.length + 2 && word.endsWith(end)) forms.push(word.slice(0, -end.length) + put);
+    if (word.length - end.length + put.length > 2 && word.endsWith(end)) forms.push(word.slice(0, -end.length) + put);
   };
   add("'s");
   add('ies', 'y');
+  add('ied', 'y');
   add('ves', 'f');
   // Only these endings normally take -es. Cutting it from "cares" would find "car".
   if (/(?:s|x|z|ch|sh|o)es$/.test(word)) add('es');

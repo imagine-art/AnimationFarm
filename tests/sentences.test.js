@@ -73,11 +73,15 @@ test('es and d are cut only from words that really end that way', () => {
   assert.deepEqual(picked('The boxes are full of watches.'), ['package']);
   assert.deepEqual(picked('Old buses and new trucks.'), ['bus', 'truck']);
   assert.deepEqual(picked('Running cats.'), ['cat']);
+  assert.deepEqual(picked('He cried alone.'), picked('Do not cry.'));
+  assert.deepEqual(picked('He cried alone.'), ['mood-sad']);
+  assert.deepEqual(picked('Nobody cries here.'), ['mood-sad']);
+  assert.deepEqual(picked('She studied hard.'), ['books']);
 
   // The plain form is still found, and the wrong short word is not
   const pairs = (text) => text.split(', ').map((pair) => pair.split(' '));
   const plain =
-    'boxes box, watches watch, buses bus, tomatoes tomato, leaves leaf, used use, aged age, running run, cats cat';
+    'boxes box, watches watch, buses bus, tomatoes tomato, leaves leaf, cried cry, cries cry, studied study, used use, aged age, running run, cats cat';
   for (const [word, root] of pairs(plain)) assert.ok(formsOf(word).includes(root), `${word} => ${root}`);
   const wrong = 'cares car, wines win, stares star, hates hat, card car, beard bear';
   for (const [word, root] of pairs(wrong)) assert.ok(!formsOf(word).includes(root), `${word} is not ${root}`);
