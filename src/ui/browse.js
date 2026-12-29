@@ -73,14 +73,20 @@ function showCreators({ creators }, query) {
 }
 
 function showSaved({ categories, creators }) {
-  const saved = reel.saved();
   const of = (kind, items) => {
     const byId = new Map(items.map((item) => [item.id, item]));
-    return saved.filter((item) => item.kind === kind).map((item) => byId.get(item.id) ?? item);
+    return (saved) => saved.filter((item) => item.kind === kind).map((item) => byId.get(item.id) ?? item);
   };
+  const styles = of('category', categories);
+  const people = of('creator', creators);
+  function update() {
+    const saved = reel.saved();
+    fill({ categories: styles(saved), creators: people(saved) });
+    $('#none').hidden = saved.length > 0;
+  }
   head('Saved', 'Kept in this browser. Nobody else can see it.');
-  fill({ categories: of('category', categories), creators: of('creator', creators) });
-  $('#none').hidden = saved.length > 0;
+  update();
+  document.addEventListener('savedchange', update);
   nothing({
     title: 'Nothing saved yet',
     text: 'Press Save on a category or a creator to keep it here.',

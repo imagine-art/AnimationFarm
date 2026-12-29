@@ -26,6 +26,8 @@ export function startWindows(front) {
   dialog.setAttribute('aria-labelledby', 'window-title');
   document.body.append(dialog);
   let turn = 0; // of the card that is open now
+  let refreshSave;
+  document.addEventListener('savedchange', () => refreshSave?.());
 
   document.addEventListener('click', (e) => {
     const link = e.target.closest('a');
@@ -64,9 +66,10 @@ export function startWindows(front) {
     const create = element('a', { className: 'big', href: boardOf(item) }, 'Create a video like this');
     const files = element('a', { className: 'mid quiet', href: addressOf(item) }, 'Everything to make it');
     const save = element('button', { className: 'mid quiet' });
-    saveFace(save, reel.isSaved(item));
+    refreshSave = () => saveFace(save, reel.isSaved(item));
+    refreshSave();
     save.addEventListener('click', () => {
-      saveFace(save, reel.toggle(item));
+      reel.toggle(item);
       countSaved();
     });
     if (category && !reel.makerOf(category)) {

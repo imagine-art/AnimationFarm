@@ -268,6 +268,29 @@ test('Save keeps a page, and the search remembers what was opened', async ({ pag
   await expect(title(page)).toHaveText('Categories');
 });
 
+test('Saved, the creator window and the profile follow changes in either tab', async ({ page, context }) => {
+  const profile = await context.newPage();
+  await open(profile, addressOf('8bitScience'));
+  await open(page, '/browse.html?show=saved');
+  const save = profile.locator('#save');
+  const card = page.locator('#people').getByRole('link', { name: '8bitScience' });
+  await expect(page.locator('#none')).toBeVisible();
+  await save.click();
+  await expect(card).toBeVisible();
+  await expect(page.locator('#none')).toBeHidden();
+  await card.click();
+  const button = page.locator('#window .pair button');
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await save.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  await expect(card).toHaveCount(0);
+  await button.click();
+  await expect(save).toHaveAttribute('aria-pressed', 'true');
+  await expect(card).toHaveCount(1);
+  await page.locator('#window .close').click();
+  await expect(card).toBeVisible();
+});
+
 test('the list of creators has its own search, categories and order, and the address keeps them', async ({ page }) => {
   await open(page, '/browse.html?show=creators');
   const cards = page.locator('#people .card:visible');

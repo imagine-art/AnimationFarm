@@ -24,6 +24,7 @@ export function countSaved() {
   const saved = reel.saved().length || '';
   $('#saved-count').textContent = saved;
   remember({ saved });
+  document.dispatchEvent(new Event('savedchange'));
 }
 export function showProblem(error) {
   console.error(error);
@@ -87,7 +88,9 @@ export function startShell({ id, back = Boolean(id), words = '' } = {}) {
   startTheme();
   keepSide();
   countSaved();
-  addEventListener('storage', countSaved); // saved in another tab
+  addEventListener('storage', (event) => {
+    if (event.key === 'pedia.saved' || event.key === null) countSaved();
+  });
   addEventListener('pageshow', countSaved);
   // The browser knows whether the page before this one was ours. Somebody who came from elsewhere goes to the homepage.
   $('#back').hidden = !back;

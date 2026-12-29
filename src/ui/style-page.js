@@ -38,10 +38,11 @@ export function showStyle({ name, about, gist, item, style, files, inside, zip }
   showColours(style.look.colours);
   startGuides({ files, inside, zip, name: plain(name) });
 
-  saveFace($('#save'), reel.isSaved(item));
+  const refreshSave = () => saveFace($('#save'), reel.isSaved(item));
+  refreshSave();
+  document.addEventListener('savedchange', refreshSave);
   $('#save').addEventListener('click', () => {
     const now = reel.toggle(item);
-    saveFace($('#save'), now);
     countSaved();
     $('#heard').textContent = now ? 'Saved' : 'Removed from Saved';
   });
