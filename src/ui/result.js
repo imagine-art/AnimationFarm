@@ -38,6 +38,7 @@ export function startResult({ box, voice, video, music, captions, writer }) {
     film,
     ...music.chosen,
     endLine: $('#endline').checked,
+    format: $('#frame-format').value,
     captions: captions.chosen,
   });
   const timeline = startTimeline({ player, what, busy: () => saving.busy, pause, scenes });
@@ -60,7 +61,6 @@ export function startResult({ box, voice, video, music, captions, writer }) {
     announceProgress(words, k);
   }
 
-  // ---------- making ----------
   function begin() {
     stop();
     job = new AbortController();
@@ -192,7 +192,6 @@ export function startResult({ box, voice, video, music, captions, writer }) {
     if (clips) await (player.playing || starting ? startPlaying() : sound());
   }
 
-  // ---------- playing ----------
   const sound = () => player.load(reel.soundOf(what())).catch(console.error);
   async function startPlaying() {
     const mix = (starting = sound());
@@ -254,6 +253,7 @@ export function startResult({ box, voice, video, music, captions, writer }) {
   }
   $('#endline').addEventListener('change', changed);
   captions.onChange(changed);
+  $('#frame-format').addEventListener('change', changed);
 
   // A finished file and the link belong to the reel as it was, so both are made again.
   function changed() {

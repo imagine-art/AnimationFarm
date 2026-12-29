@@ -29,7 +29,7 @@ export function startGuide() {
   $('#advance').onclick = () => choose(current === 'watch' ? 'edit' : 'export');
   $('#return-edit').onclick = () => choose('edit');
   $('.right h2').tabIndex = -1;
-  $('#export-format').textContent = 'Vertical video · 1080 × 1920 · 30 fps';
+
   for (const selector of ['#swap', '#scenes', '#endline']) {
     $(selector).addEventListener('click', () => {
       if (!busy() && !body.classList.contains('guest') && current !== 'export') mark('edit');

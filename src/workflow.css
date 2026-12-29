@@ -346,3 +346,13 @@ body[data-state='done'] #timeline {
   padding: 4px 6px;
   font-size: 14px;
 }
+
+#reel:is([data-shape='square'], [data-shape='landscape']) {
+  width: min(314px, 80vw);
+  height: auto;
+  aspect-ratio: auto;
+}
+body.reel-away[data-state='done'][data-current='export'] #reel:is([data-shape='square'], [data-shape='landscape']) {
+  width: calc(var(--small-reel) * 9 / 16);
+  height: auto;
+}
