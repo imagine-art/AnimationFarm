@@ -113,6 +113,10 @@ export function startMusic({ look }) {
   return {
     stop,
     restore,
+    loadProject(mood, music) {
+      if (music) track = music;
+      restore(mood);
+    },
     get mood() {
       return used;
     },

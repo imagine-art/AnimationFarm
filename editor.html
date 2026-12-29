@@ -59,6 +59,9 @@
                     <span id="count"></span>
                     <button class="link" id="clear" type="button" hidden>Clear</button>
                   </div>
+                  <button class="link" id="open-project" type="button">Open project</button>
+                  <input type="file" hidden id="project-file" accept=".afproject"/>
+                  <span role="status" id="project-note"></span>
                   <p id="draft-note" class="hint" role="status" hidden></p>
                   <p id="need" role="alert" hidden></p>
                   <div id="where-title" class="lab">Where should we make it?</div>
@@ -225,6 +228,7 @@
           <p id="save-hint">Keep this tab open while your video saves as MP4 or WebM.</p>
           <h3>Download separately</h3>
           <div id="downloads">
+            <button id="save-project" type="button">Save project <span>AFPROJECT</span></button>
             <button id="cover" type="button" disabled>Cover image <span>PNG</span></button>
             <button id="storyboard" type="button">Storyboard <span>HTML</span></button>
             <button id="subtitles" type="button">Captions <span>SRT</span></button>

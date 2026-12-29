@@ -42,7 +42,7 @@ export const FRAME = { width: W, height: H };
 export { subtitles } from './modules/save/subtitles.js';
 export { narration } from './modules/save/narration.js';
 export { canDraw, canRead, canSpeak, cleanAnswer, openOwnAudio, prepare, requestText, sceneAt, pathsOf, voices };
-export { addOwnPicture, browserAi, computerAi, connect, finishConnect, isIdea, ownPicture, writeScript };
+export { hasPicture, addOwnPicture, browserAi, computerAi, connect, finishConnect, isIdea, ownPicture, writeScript };
 
 // ---------- the storyboard ----------
 const loadPictures = (names) =>

@@ -131,7 +131,7 @@ export function startSaving({ what, waiting, say, onStart, onEnd, narrator }) {
   };
 }
 
-function download(file) {
+export function download(file) {
   const url = URL.createObjectURL(file);
   element('a', { href: url, download: file.name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);

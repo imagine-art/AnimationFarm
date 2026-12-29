@@ -5,6 +5,7 @@ import { startCaptions } from './ui/captions.js';
 import { startGuide } from './ui/guide.js';
 import { startMusic } from './ui/music.js';
 import { LOOKS, startBox } from './ui/box.js';
+import { startProject } from './ui/project.js';
 import { startDraft } from './ui/draft.js';
 import { allowCores, watchForTouch } from './ui/cores.js';
 import { startDesktop } from './ui/desktop.js';
@@ -92,6 +93,7 @@ await openLink();
 const cameEmpty = !started && !isLink() && !writer.cameBack;
 await startDraft({ box, music, voice, captions, resume: cameEmpty });
 await source.begin();
+startProject({ box, voice, music, captions });
 writer.resume();
 addEventListener('hashchange', openLink); // a link pasted into a page that is already open
 window.ready = true;

@@ -201,3 +201,16 @@ The static preview in `pages/` includes its own desktop ZIP. The full app goes i
 Built by [ImagineArt](https://github.com/imagine-art) and licensed under [Apache 2.0](LICENSE).
 
 Thanks to Kay Lousberg for the KayKit characters and sets, and to the people behind collage-motion, Tabler Icons, three.js, Rough.js and gl-transitions. The built-in voices use Kokoro through HeadTTS. Mediabunny saves the video. See [third-party notices](public/THIRD-PARTY-NOTICES.txt) for the full credits and licenses.
+
+### Move a project to another device
+
+Choose **Export → Save project** for an illustrated reel. Review the list of personal
+files before sharing the resulting .afproject file. It contains your script, style,
+picture choices, caption settings, closing credit, and the pictures, music and
+recording used by the editor. It saves processed media, not full original files.
+Anyone with the file can access that media. The limit is 160 MB.
+
+On the other device choose a style to open the editor, then **Open project**.
+Confirm before replacing a draft. You can edit before you press **Create video**.
+Generated voices are selected again if available. Paid film clips, account keys
+and job identifiers are excluded.
