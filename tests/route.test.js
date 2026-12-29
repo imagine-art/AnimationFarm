@@ -53,6 +53,8 @@ test('a dot after Dr. or U.S. does not make a topic into a script', () => {
     'Why Mr. Rogers mattered',
     'How J. K. Rowling wrote Harry Potter',
     'Life in the U.K. after the war?',
+    'Why the F.B.I. opened in 1908',
+    'How Warner Bros. started',
   ])
     assert.ok(isIdea({ words }), words);
   for (const words of [

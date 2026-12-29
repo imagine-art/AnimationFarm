@@ -6,10 +6,11 @@ const set = (words) => new Set(words.split(' '));
 // Links and film drafts made before the new cuts refer to scenes by position.
 const OLD_TITLES = set('mr mrs ms dr prof st mt gen sen rep vs fig approx e.g i.e');
 const OLD_SHORT = set('etc a.m p.m u.s u.k u.n inc ltd co jr sr');
-const TITLES = set('capt sgt lt col maj cpl pvt cmdr rev gov messrs');
+const TITLES = set('capt sgt lt col maj cpl pvt cmdr rev gov messrs adm brig pres sq cu');
 // These end a sentence only before a capital letter.
-const RARELY_LAST = set('u.s.a d.c b.c a.d l.a ph.d m.d tbsp tsp oz lb lbs ft hr hrs');
-const BEFORE_NUMBER = set('no jan feb mar apr jun jul aug sep sept oct nov dec p pp ch vol ca est'); // "Jan. 5"
+const RARELY_LAST = set('u.s.a d.c b.c a.d l.a ph.d m.d tbsp tsp oz lb lbs ft hr hrs min corp dept ave blvd al');
+const BEFORE_NUMBER = set('no jan feb mar apr jun jul aug sep sept oct nov dec p pp ch vol ca est op'); // "Jan. 5"
+const DOTTED = /^(\p{L}\.)+\p{L}$/u; // "F.B.I", "a.k.a"
 // "The U.S. Army", but not "I was in the U.S. It was cold."
 const COUNTRY = set('u.s u.k u.n');
 const OF_A_COUNTRY =
@@ -134,7 +135,9 @@ function endsHere(text, match, to, legacy) {
     if (short === 'no') return !/\d/.test(after);
     return !(isCapital(word) && word.length === 1 && word !== 'I' && isCapital(after));
   }
-  if (TITLES.has(short)) return false;
+  if (TITLES.has(short) || word === 'Ft') return false; // "Ft. Worth", but "6 ft. He"
+  if (DOTTED.test(word) && isSmall(after)) return false; // "The F.B.I. opened"
+  if (short === 'bros') return STARTER.test(rest); // "Warner Bros. Pictures"
   if (BEFORE_NUMBER.has(short)) return !/\d/.test(after);
   if (COUNTRY.has(short) && OF_A_COUNTRY.test(rest)) return false;
   if (/^[ap]\.m$/.test(short) && DAY.test(rest)) return false;
