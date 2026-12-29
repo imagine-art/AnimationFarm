@@ -541,7 +541,7 @@ export function drawBarChart(ctx, stage, box, items, progress, {
           maxWidth: labelCol - 20,
           alpha: localP,
         });
-        const vText = it.format ? it.format(it.value * localP) : String(Math.round(it.value * localP));
+        const vText = it.format ? it.format(it.value * localP) : (it.displayValue ?? String(Math.round(it.value * localP)));
         stage.drawText(vText, bx + bw + 14, by + barH / 2, {
           size: 22,
           weight: 800,
