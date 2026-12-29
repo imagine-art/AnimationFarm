@@ -17,6 +17,42 @@ async function make(page) {
   await expect(button(page, 'Save video')).toBeVisible();
 }
 
+for (const pause of [false, true]) {
+  test(`changing the look during the first mix respects ${pause ? 'pause' : 'playback'}`, async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => {
+      const render = OfflineAudioContext.prototype.startRendering;
+      window.mixes = [];
+      OfflineAudioContext.prototype.startRendering = function () {
+        const ready = render.call(this);
+        return new Promise((done) => window.mixes.push(() => done(ready)));
+      };
+    });
+    await make(page);
+    const count = () => page.evaluate(() => window.mixes.length);
+    const finish = (index) => page.evaluate((i) => window.mixes[i](), index);
+    await expect.poll(count).toBe(1);
+    await button(page, 'Paper cutouts').click();
+    await expect.poll(count).toBe(2);
+    if (pause) await page.locator('#playback').click();
+    // Finish the music and the final mix of the new look before the old one.
+    await finish(1);
+    await expect.poll(count).toBe(3);
+    await finish(2);
+    await finish(0);
+    await expect.poll(count).toBe(4);
+    await finish(3);
+    const position = () => page.locator('#seek').evaluate((el) => el.valueAsNumber);
+    if (pause) {
+      await expect(page.locator('#playback')).toHaveAccessibleName('Play preview');
+      await page.waitForFunction(() => !document.querySelector('#cover').disabled);
+      expect(await position()).toBe(0);
+    } else {
+      await expect.poll(position).toBeGreaterThan(0);
+    }
+  });
+}
+
 test('screen 1 uses the exact words', async ({ page }) => {
   await page.goto(board());
   await page.waitForFunction(() => window.ready);

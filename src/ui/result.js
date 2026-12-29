@@ -46,7 +46,7 @@ export function startResult({ box, voice, video, music, captions, writer }) {
     waiting: () => reading,
     say,
     onStart: pause,
-    onEnd: (resume) => (resume ? startPlaying() : sound()),
+    onEnd: (resume) => sound(resume),
     narrator: () => voice.chosen?.name,
   });
 
@@ -149,7 +149,7 @@ export function startResult({ box, voice, video, music, captions, writer }) {
       timeline.showPlaying(false);
       return sound();
     }
-    await startPlaying();
+    await sound(true);
   }
 
   // ---------- the voice ----------
@@ -189,14 +189,14 @@ export function startResult({ box, voice, video, music, captions, writer }) {
     }
     if (saving.voiceSettled(note)) return;
     say(note ?? READY);
-    if (clips) await (player.playing || starting ? startPlaying() : sound());
+    if (clips) await sound(player.playing || starting);
   }
 
-  // ---------- playing ----------
-  const sound = () => player.load(reel.soundOf(what())).catch(console.error);
-  async function startPlaying() {
-    const mix = (starting = sound());
-    timeline.showPlaying(true);
+  // A new look or picture can replace the mix before playback starts.
+  async function sound(start = false) {
+    const mix = player.load(reel.soundOf(what())).catch(console.error);
+    if (start) timeline.showPlaying(true);
+    if (start || starting) starting = mix;
     await mix;
     if (starting === mix) play(0);
   }
