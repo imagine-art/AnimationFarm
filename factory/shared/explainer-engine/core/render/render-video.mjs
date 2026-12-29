@@ -30,6 +30,8 @@ export async function renderExplainer({
   audioPath = null,
   browserInstance = null,
 } = {}) {
+  // Without this check the film would stay behind under another name, and the caller would hear that all is well
+  if (outMp4 && audioPath && !fs.existsSync(audioPath)) throw new Error(`Audio file not found: ${audioPath}`);
   const resolved = resolveTargetUrl(target, "", REPO_ROOT);
   const srv = await startStaticServer({ rootDir: REPO_ROOT, extraMount: resolved.extraMount });
   const ownBrowser = !browserInstance;
@@ -170,7 +172,7 @@ export async function renderExplainer({
         })();
       });
 
-      if (audioPath && fs.existsSync(audioPath)) {
+      if (audioPath) {
         execFileSync("ffmpeg", [
           "-y",
           "-i",
