@@ -150,7 +150,8 @@ function shorten(line) {
   let rest = line;
   while (rest.length > LONGEST) {
     const space = rest.slice(0, LONGEST);
-    const comma = Math.max(...[...space.matchAll(/[,;:،、—–]\s/gu)].map((m) => m.index + 1), 0);
+    // Chinese and Japanese write no space after a comma
+    const comma = Math.max(...[...space.matchAll(/[,;:،—–]\s|[，、；：]/gu)].map((m) => m.index + 1), 0);
     let at = comma > LONGEST / 3 ? comma : space.lastIndexOf(' ');
     if (at <= 0) at = /[\uD800-\uDBFF]$/.test(space) ? LONGEST - 1 : LONGEST;
     parts.push(rest.slice(0, at).trim());

@@ -108,6 +108,17 @@ test('a storyboard never gets more than 4,000 letters', () => {
   }
 });
 
+test('a long Chinese or Japanese sentence is cut at a comma, not inside a word', () => {
+  const part = '人工智能正在改变我们学习和工作的方式';
+  for (const comma of ['，', '、', '；']) {
+    const script = Array(16).fill(part).join(comma) + '。';
+    const lines = linesOf(script);
+    assert.ok(lines.length > 1 && lines.every((line) => line.length <= 240));
+    assert.equal(lines.join(''), script, 'no letter is lost');
+    for (const line of lines.slice(0, -1)) assert.ok(line.endsWith(part + comma), line.slice(-12));
+  }
+});
+
 test('a picture that is added never stands on the character', () => {
   for (const index of [0, 1, 2]) {
     const { at, props } = arrange({ icons: [], index });
