@@ -19,7 +19,7 @@ import {
   vocabulary,
 } from './modules/pictures/index.js';
 import { carryPictures, checkBoard, cuePictures, LIMITS, planScenes, putPicture } from './modules/plan/index.js';
-import { fitLines, isIdea, linesOf } from './modules/plan/lines.js';
+import { fitLines, isIdea, linesOf, wordsOf } from './modules/plan/lines.js';
 import { route } from './modules/route/index.js';
 import { storyboard } from './modules/save/storyboard.js';
 import { fromLink, toLink } from './modules/share/index.js';
@@ -42,7 +42,7 @@ export const FRAME = { width: W, height: H };
 export { subtitles } from './modules/save/subtitles.js';
 export { narration } from './modules/save/narration.js';
 export { canDraw, canRead, canSpeak, cleanAnswer, openOwnAudio, prepare, requestText, sceneAt, pathsOf, voices };
-export { addOwnPicture, browserAi, computerAi, connect, finishConnect, isIdea, ownPicture, writeScript };
+export { addOwnPicture, browserAi, computerAi, connect, finishConnect, isIdea, ownPicture, wordsOf, writeScript };
 
 // ---------- the storyboard ----------
 const loadPictures = (names) =>
@@ -67,7 +67,7 @@ const timedScene = (scene) => ({ ...scene, props: cuePictures(scene) });
 export function makeBoard(script, before, audio, recording) {
   const legacy = before?.legacyScript === script;
   const all = linesOf(script, legacy);
-  const { duration: seconds, scenes } = timeLines({ lines: all });
+  const { duration: seconds, scenes } = timeLines({ lines: all, toWords: wordsOf });
   const { keep } = audio || recording ? { keep: all.length } : trimToLimit({ scenes, seconds: LIMITS.seconds });
   const plan = planScenes({ lines: fitLines(all.slice(0, keep)), vocabulary });
   if (legacy) plan.legacyScript = script; // keep old numbered edits and paid shots until the words change
@@ -77,7 +77,7 @@ export function makeBoard(script, before, audio, recording) {
   if (audio) return follow(plan, alignOwnAudio({ audio, lines }));
   // A refreshed recording has no sound. Keep its cuts so the same shots still match the paid jobs.
   const clips = recording?.map((duration) => ({ joined: true, audio: { duration } }));
-  const timing = timeLines({ lines, clips });
+  const timing = timeLines({ lines, clips, toWords: wordsOf });
   return { board: withTiming(plan, timing), seconds: recording ? timing.duration : seconds };
 }
 
@@ -86,7 +86,7 @@ export async function addVoice(board, voice, { onProgress, signal } = {}) {
   return follow(board, await speak({ lines: board.scenes.map((s) => s.line), voice, onProgress, signal }));
 }
 function follow(board, clips) {
-  const timing = timeLines({ lines: board.scenes.map((s) => s.line), clips });
+  const timing = timeLines({ lines: board.scenes.map((s) => s.line), clips, toWords: wordsOf });
   const spoken = withTiming(board, timing);
   return { board: spoken, clips: clips.slice(0, spoken.scenes.length), seconds: timing.duration };
 }

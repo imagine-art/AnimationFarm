@@ -44,7 +44,7 @@ export function startBox({ onMake, onChange, audio }) {
   }
   function count(typed, seconds) {
     if (seconds > LIMIT) return `This is about ${Math.round(seconds / 60)} minutes. The reel will stop at 3 minutes.`;
-    const words = typed.split(/\s+/).length;
+    const words = reel.wordsOf(typed).length;
     return `${words} ${words === 1 ? 'word' : 'words'}, about ${Math.round(seconds)} seconds`;
   }
   function setScript(text, lengths) {
