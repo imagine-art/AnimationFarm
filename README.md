@@ -201,3 +201,11 @@ The static preview in `pages/` includes its own desktop ZIP. The full app goes i
 Built by [ImagineArt](https://github.com/imagine-art) and licensed under [Apache 2.0](LICENSE).
 
 Thanks to Kay Lousberg for the KayKit characters and sets, and to the people behind collage-motion, Tabler Icons, three.js, Rough.js and gl-transitions. The built-in voices use Kokoro through HeadTTS. Mediabunny saves the video. See [third-party notices](public/THIRD-PARTY-NOTICES.txt) for the full credits and licenses.
+
+### Change the order of scenes
+
+In **Edit**, use **Move up**, **Move down**, **Duplicate** or **Delete** beside a scene.
+Each copy keeps its pictures and can be changed independently. The preview is rebuilt
+from the edited words, including captions and generated narration. Wait for any
+voice in progress. Changing the order with a recording asks before switching
+to no voice. Paid film clips cannot be rearranged here.
