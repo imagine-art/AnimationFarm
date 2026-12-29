@@ -12,7 +12,7 @@ const GETTING = {
 const PATIENCE = 12_000; // milliseconds for better pictures. Without them the page keeps the ones that it found itself
 
 // onReady() runs when somebody can write, or when the words are there, so that the video can go on
-export function startWriter({ box, voice, music, onReady }) {
+export function startWriter({ box, voice, music, captions, onReady }) {
   const dialog = $('#writer');
   const about = $('#writer .about');
   const introduction = about.textContent;
@@ -67,7 +67,16 @@ export function startWriter({ box, voice, music, onReady }) {
     try {
       const address = await reel.connect({ back: location.origin + location.pathname });
       const { board, look, from, script } = box;
-      pack({ script, board, look, from, voice: voice.picked, mood: music.mood });
+      pack({
+        script,
+        board,
+        look,
+        from,
+        voice: voice.picked,
+        mood: music.mood,
+        captions: captions.picked,
+        endLine: $('#endline').checked,
+      });
       location.assign(address);
     } catch (error) {
       open(wordsFor(error, 'AI_BUSY'));
@@ -139,6 +148,8 @@ export function startWriter({ box, voice, music, onReady }) {
     box.setScript(work.script);
     voice.restore(work.voice);
     music.restore(work.mood);
+    if (work.captions !== undefined) captions.restore(work.captions); // otherwise the style decides
+    if (work.endLine === false) $('#endline').checked = false;
   }
   async function finish({ url }) {
     const coming = reel.finishConnect({ url });
