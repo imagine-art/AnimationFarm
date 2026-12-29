@@ -152,12 +152,12 @@ export function swapsOf(script, board) {
 }
 export const hasUploads = (board) => picturesIn(board.scenes).some(isOwnName);
 
-export function makeLink({ script, look, board, mood, captions, endLine, start }) {
+export function makeLink({ script, board, mood, captions, start, ...others }) {
   const swaps = board ? swapsOf(script, board) : [];
   if (mood === 'own') mood = 'auto';
   if (captions) captions = captionChanges(captions) ?? (start ? {} : undefined);
   const cuts = swaps.length && board.legacyScript !== script ? 2 : undefined;
-  return toLink({ script: script.slice(0, LONGEST_IN_LINK), look, swaps, cuts, mood, captions, endLine, start });
+  return toLink({ ...others, script: script.slice(0, LONGEST_IN_LINK), swaps, cuts, mood, captions, start });
 }
 const LONGEST_IN_LINK = 12_000; // letters. A reel uses 4,000 at most
 
@@ -176,11 +176,11 @@ export async function openLink(hash) {
   const link = await fromLink(hash);
   if (!link || !Object.hasOwn(TURN, link.look) || !link.swaps.every(([, , name]) => name === null || hasPicture(name)))
     return null;
-  const { script, look, mood = 'auto', endLine = true } = link;
+  const usual = { mood: 'auto', levels: {}, endLine: true };
   const styled = link.captions !== undefined;
   const captions = link.captions === false ? false : captionStyle(link.captions);
   const board = draftBoard(link);
-  return captions !== null && checkBoard(board).ok ? { script, look, board, mood, captions, endLine, styled } : null;
+  return captions !== null && checkBoard(board).ok ? { ...usual, ...link, board, captions, styled } : null;
 }
 
 // ---------- the directory ----------
@@ -254,13 +254,14 @@ const effectsOf = (board, look) =>
 export const openOwnMusic = async (file) => openMusic({ file, stated: await statedLength(file) });
 export const musicSample = (look, mood, track) => makeMusic({ seconds: 6, look, mood, track });
 
-export async function soundtrack(board, look, clips = [], mood = 'auto', track) {
+export async function soundtrack(board, look, clips = [], mood = 'auto', track, levels) {
   const music = await makeMusic({ seconds: board.duration, look, mood, track });
   const voice = clips.map((clip, i) => ({ at: board.scenes[i].speakAt, audio: clip.audio }));
-  return mix({ seconds: board.duration, music, voice, effects: effectsOf(board, look) });
+  return mix({ seconds: board.duration, music, voice, effects: effectsOf(board, look), levels });
 }
 
-export const soundOf = ({ board, look, clips, mood, track }) => soundtrack(board, look, clips, mood, track?.audio);
+export const soundOf = ({ board, look, clips, mood, track, levels }) =>
+  soundtrack(board, look, clips, mood, track?.audio, levels);
 
 export async function saveStoryboard({ board, look, film, signal, onProgress }) {
   signal.throwIfAborted();
@@ -272,10 +273,10 @@ export async function saveStoryboard({ board, look, film, signal, onProgress }) 
 }
 
 // Answers { blob, name }. The name comes from the first words, with plain letters only.
-export async function saveReel({ board, look, clips, mood, track, film, endLine, captions, onProgress, signal }) {
+export async function saveReel({ board, look, film, endLine, captions, onProgress, signal, ...heard }) {
   const [{ saveVideo }, audio] = await Promise.all([
     import('./modules/save/index.js'),
-    soundOf({ board, look, clips, mood, track }),
+    soundOf({ board, look, ...heard }),
     film ? null : prepare(board, [look]),
   ]);
   signal?.throwIfAborted();

@@ -110,7 +110,7 @@ When the video is ready, **Watch** it, **Edit** a picture or turn off the closin
 
 In **Export**, drag the slider under your reel to pause on a frame. The arrow keys move it one frame at a time, and Page Up and Page Down move it one second. Select **Cover image** to save that frame as a 1080 × 1920 PNG.
 
-The editor saves one draft in this browser for 30 days after your last edit. **Clear** removes it. Reopen the editor to continue with your words, picture choices, music setting, captions and closing credit. Choose your uploaded files again. The draft leaves out API keys, paid job IDs and the files themselves.
+The editor saves one draft in this browser for 30 days after your last edit. **Clear** removes it. Reopen the editor to continue with your words, picture choices, music setting, volumes, captions and closing credit. Choose your uploaded files again. The draft leaves out API keys, paid job IDs and the files themselves.
 
 **Storyboard** downloads one HTML file with a picture, time range and script for every scene. Wait for the voice to finish so the times match the reel. Open the file in a browser, even offline, and choose **Print** to put it on paper or save a PDF. The pictures include your own photos, so check the sheet before sharing it. Captions and the closing credit stay off the pictures so you can read the lines beside them.
 
@@ -154,13 +154,15 @@ Reels run up to three minutes at 1080 × 1920 and 30 frames per second. The edit
 
 For your own track, choose **Use my own music** under **Music** and select an MP3, WAV or M4A up to 50 MB and 10 minutes long. A short track repeats until the video ends, and a long one stops with it. The end fades out. The editor sets the volume, so the track stays quiet under a voice. The track is gone when you load the page again. Only use music you have the right to use.
 
+To change how loud the parts are, use **Music volume** and **Sound effects** under **Voice and music**. The voice stays as it is, and the music or the effects go down or up by 6 dB next to it. **Off** leaves the effects out. The whole video is evened out to the same loudness each time. AI video has no sound effects.
+
 Toy and Clay need WebGL 2. Try Paper if your device struggles with 3D. See [the speed tests](docs/speed.md) for timings on a laptop.
 
 ## What stays on your device?
 
 The app has no server of its own and no analytics. Your recording, your own pictures and your video stay on your device. The profiles and videos of creators come straight from Instagram, in its own player.
 
-**A remix link contains your script.** Anyone with it can read the words, see your look and picture changes and edit a copy. Links also keep your music setting, including **No music**. Older links use **Match the style**. Links leave out the voice choice and recording. They also leave out your own pictures, and show one of ours for that word instead. Send the saved video if you want someone else to hear your narration. A `localhost` link only works on your computer while the app is running.
+**A remix link contains your script.** Anyone with it can read the words, see your look and picture changes and edit a copy. Links also keep your music setting, including **No music**, and the volumes. Older links use **Match the style**. Links leave out the voice choice and recording. They also leave out your own pictures, and show one of ours for that word instead. Send the saved video if you want someone else to hear your narration. A `localhost` link only works on your computer while the app is running.
 
 Your own music stays on your device too. A link leaves it out and uses **Match the style**.
 

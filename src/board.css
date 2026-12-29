@@ -217,6 +217,16 @@ summary:hover {
   font-size: 14px;
   line-height: 20px;
 }
+#level-note {
+  grid-column: 1 / -1;
+  margin: -8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.go select:disabled {
+  opacity: 0.6;
+}
 #connected {
   margin: 16px 0 0;
   color: var(--muted);

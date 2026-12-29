@@ -72,6 +72,7 @@ export function startDesktop({ box, source, music, voice, captions }) {
       script,
       look,
       mood: music.mood,
+      levels: music.levels,
       captions: captions.picked,
       endLine: $('#endline').checked,
     });

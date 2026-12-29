@@ -69,7 +69,7 @@ async function openStart() {
   const start = await box.startFrom(location.hash);
   history.replaceState(null, '', location.pathname + location.search);
   if (!start) return;
-  music.restore(start.mood);
+  music.restore(start.mood, start.levels);
   if (start.styled) captions.restore(start.captions); // otherwise the style decides
   $('#endline').checked = start.endLine;
   const picked = new URLSearchParams(location.search).get('voice');

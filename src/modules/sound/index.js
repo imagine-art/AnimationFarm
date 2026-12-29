@@ -1,11 +1,15 @@
 // Job: make the sound of the reel.
 // makeMusic  In: { seconds, look, mood, track }   Out: AudioBuffer, or null for no music.
 //            track is the person's own music for the mood 'own'. See own-music.js
-// mix        In: { seconds, music, voice: [{ at, audio }], effects: [{ at, kind }] }   Out: AudioBuffer at -14 LUFS
+// mix        In: { seconds, music, voice: [{ at, audio }], effects: [{ at, kind }], levels }   Out: AudioBuffer at -14 LUFS
+//            levels: { music, effects }, each a name from LEVEL. It is 'normal' when left out
 // Both are stereo, 48 kHz. Same input, same sound.
 import { master } from './limiter.js';
 import { playFor } from './own-music.js';
 export { openOwnMusic } from './own-music.js';
+
+const LEVEL = { off: 0, quiet: 0.5, normal: 1, loud: 2 }; // 6 dB down or up. The voice always stays as it is
+const times = (name) => LEVEL[name] ?? 1;
 
 // Short paper and pop sounds from eydrenn/collage-motion (MIT).
 const files = import.meta.glob('../../../vendor/collage-motion/kit/sounds/*.wav', {
@@ -26,7 +30,7 @@ const effect = (kind) => {
   return effects.get(kind);
 };
 
-export async function mix({ seconds, music, voice = [], effects: list = [] }) {
+export async function mix({ seconds, music, voice = [], effects: list = [], levels = {} }) {
   const rate = 48000;
   const ctx = new OfflineAudioContext(2, Math.ceil(seconds * rate), rate);
   const add = (audio, at, volume) => {
@@ -38,10 +42,10 @@ export async function mix({ seconds, music, voice = [], effects: list = [] }) {
     source.connect(gain).connect(ctx.destination);
     source.start(Math.max(0, at));
   };
-  add(music, 0, voice.length ? 0.3 : 0.9);
+  add(music, 0, (voice.length ? 0.3 : 0.9) * times(levels.music));
   for (const { at, audio } of voice) add(audio, at, 1);
   const sounds = await Promise.all(list.map((e) => effect(e.kind)));
-  list.forEach((e, i) => add(sounds[i], e.at, voice.length ? 0.3 : 0.4));
+  list.forEach((e, i) => add(sounds[i], e.at, (voice.length ? 0.3 : 0.4) * times(levels.effects)));
   const out = await ctx.startRendering();
   master(
     [0, 1].map((c) => out.getChannelData(c)),

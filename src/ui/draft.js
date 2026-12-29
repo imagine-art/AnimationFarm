@@ -12,7 +12,7 @@ export async function startDraft({ box, music, voice, captions, resume }) {
     box.setScript(work.script, work.recording);
     if (work.asIs) box.asIs = true;
     if (work.look) box.pick(work.look, work.from);
-    music.restore(work.mood);
+    music.restore(work.mood, work.levels ?? {});
     if (work.captions !== undefined) captions.restore(work.captions);
     $('#endline').checked = work.endLine;
     voice.restore(work.recording || work.voice === 'own' ? '' : work.voice);
@@ -47,6 +47,7 @@ export async function startDraft({ box, music, voice, captions, resume }) {
       script: box.script,
       look: box.look,
       mood: music.mood,
+      levels: music.levels,
       voice: voice.picked,
       from: box.from,
       asIs: box.asIs,

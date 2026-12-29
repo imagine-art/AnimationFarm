@@ -1,4 +1,4 @@
-// The music menu, its sample, and the person's own track.
+// The music menu, its sample, the person's own track, and how loud the music and the sound effects are.
 import * as reel from '../conductor.js';
 import { $, element } from './page.js';
 import { wordsFor } from './words.js';
@@ -12,6 +12,7 @@ export function startMusic({ look }) {
   const note = $('#musicnote');
   const picker = $('#musicfile');
   const other = $('#othertrack');
+  const volumes = [...document.querySelectorAll('[data-level]')]; // one menu for the music, one for the sound effects
   let current;
   let used; // the choice in use. The menu goes back to it when no file is chosen
   let track; // the person's own: { audio, name }
@@ -24,6 +25,14 @@ export function startMusic({ look }) {
     button.textContent = 'Play sample';
     button.disabled = menu.value === 'none';
   }
+  // A volume that changes nothing cannot be chosen: without music, or in AI video, which has no sound effects.
+  function fit() {
+    for (const volume of volumes)
+      volume.disabled = volume.dataset.level === 'music' ? used === 'none' : look() === 'film';
+  }
+  document.addEventListener('stylechosen', fit);
+  for (const volume of volumes)
+    volume.addEventListener('change', () => document.dispatchEvent(new Event('musicchanged')));
 
   button.addEventListener('click', async () => {
     if (current) return stop();
@@ -61,6 +70,7 @@ export function startMusic({ look }) {
     turn++;
     opened = true;
     stop();
+    fit();
     explain();
     document.dispatchEvent(new Event('musicchanged'));
   }
@@ -105,20 +115,30 @@ export function startMusic({ look }) {
   window.addEventListener('pagehide', stop);
   document.addEventListener('visibilitychange', () => document.hidden && stop());
   // A browser can restore the menu on reload, but it cannot restore the decoded file.
-  function restore(mood) {
+  // levels: only the volumes that are not normal. Leave it out to keep the volumes as they are.
+  function restore(mood, levels) {
+    for (const volume of levels ? volumes : []) {
+      volume.value = levels[volume.dataset.level] ?? 'normal';
+      if (volume.selectedIndex < 0) volume.value = 'normal';
+    }
     const known = [...menu.options].some((option) => option.value === mood) && (mood !== OWN || track);
     use(known ? mood : 'auto');
   }
   restore(menu.value);
+  const levels = () =>
+    Object.fromEntries(volumes.filter((v) => v.value !== 'normal').map((v) => [v.dataset.level, v.value]));
   return {
     stop,
     restore,
     get mood() {
       return used;
     },
-    // For the reel: { mood, track }. track is there only while it is the choice.
+    get levels() {
+      return levels();
+    },
+    // For the reel: { mood, track, levels }. track is there only while it is the choice.
     get chosen() {
-      return { mood: used, track: used === OWN ? track : undefined };
+      return { mood: used, track: used === OWN ? track : undefined, levels: levels() };
     },
     // Wait for this before using `chosen`. False when a file that was just chosen cannot be used.
     get opened() {

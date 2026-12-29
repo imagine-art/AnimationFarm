@@ -1,5 +1,5 @@
 // Job: turn a reel into a link and back.
-// In:  { script, look, swaps: [[scene, slot, picture], ...], mood, captions, endLine, start }. A null in slot 1 removes
+// In:  { script, look, swaps: [[scene, slot, picture], ...], mood, levels, captions, endLine, start }. A null in slot 1 removes
 //      the second picture. captions is false for off or holds changes from the look, such as { size: 'large' }.
 //      endLine is false when the closing line is off.
 // Out: '#r=...', the part of an address that browsers never send to a server. With start it is '#m=...', which opens the
@@ -7,6 +7,7 @@
 // The link holds { v: 1, t: script, l: look, s: swaps, m: mood, c: captions } as JSON, squeezed with deflate-raw and
 // written as base64url. For captions off, h: true replaces c so older editors can still play the reel. e: false leaves out
 // the closing line. p: 2 marks swaps counted using the new sentence cuts. Older links use the original cuts.
+// n: { music: 'quiet', effects: 'off' } holds the volumes that are not normal.
 // A missing m matches the music to the look. With neither c nor h the captions follow the look too.
 // Anyone can write a link, so fromLink trusts nothing and answers null for anything it does not expect.
 const PLAY = '#r=';
@@ -16,8 +17,9 @@ const NAME = /^[a-z0-9-]{1,60}$/;
 const MOST_SCENES = 40;
 const SLOTS = 2;
 const MOODS = ['auto', 'curious', 'calm', 'quest', 'none'];
+const LEVELS = { music: ['quiet', 'loud'], effects: ['off', 'quiet', 'loud'] };
 
-export async function toLink({ script, look, swaps, cuts, mood, captions, endLine, start }) {
+export async function toLink({ script, look, swaps, cuts, mood, levels, captions, endLine, start }) {
   const music = mood === 'auto' ? undefined : mood;
   const style = captions === false ? { h: true } : { c: captions };
   const text = JSON.stringify({
@@ -27,6 +29,7 @@ export async function toLink({ script, look, swaps, cuts, mood, captions, endLin
     s: swaps,
     p: cuts,
     m: music,
+    n: levels && Object.keys(levels).length ? levels : undefined,
     ...style,
     e: endLine === false ? false : undefined,
   });
@@ -74,7 +77,7 @@ async function unpack(bytes) {
   }
 }
 
-function check({ v, t: script, l: look, s: swaps, p: cuts, m: mood, c: captions, h: hidden, e: endLine }) {
+function check({ v, t: script, l: look, s: swaps, p: cuts, m: mood, n: levels, c: captions, h: hidden, e: endLine }) {
   const whole = (n, below) => Number.isInteger(n) && n >= 0 && n < below;
   const name = (text) => typeof text === 'string' && NAME.test(text);
   const swap = (s) =>
@@ -85,6 +88,9 @@ function check({ v, t: script, l: look, s: swaps, p: cuts, m: mood, c: captions,
     (name(s[2]) || (s[1] === 1 && s[2] === null));
   const choices = (c) =>
     c?.constructor === Object && Object.keys(c).length <= 6 && Object.entries(c).flat().every(name);
+  const volumes = (n) =>
+    n?.constructor === Object &&
+    Object.entries(n).every(([part, level]) => Object.hasOwn(LEVELS, part) && LEVELS[part].includes(level));
   const good =
     v === 1 &&
     (cuts === undefined || cuts === 2) &&
@@ -92,6 +98,7 @@ function check({ v, t: script, l: look, s: swaps, p: cuts, m: mood, c: captions,
     script.trim() !== '' &&
     name(look) &&
     (mood === undefined || MOODS.includes(mood)) &&
+    (levels === undefined || volumes(levels)) &&
     (captions === undefined || choices(captions)) &&
     (hidden === undefined || (hidden === true && captions === undefined)) &&
     (endLine === undefined || endLine === false) &&
@@ -106,6 +113,7 @@ function check({ v, t: script, l: look, s: swaps, p: cuts, m: mood, c: captions,
     swaps,
     ...(cuts && { cuts }),
     ...(mood && { mood }),
+    ...(levels && { levels }),
     ...(captions !== undefined && { captions }),
     ...(endLine === false && { endLine }),
   };

@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { expect } from '@playwright/test';
 import { requestText } from '../src/modules/writer/index.js';
-import { board, choose, copies, idea, outsideOf, test, useVoice } from './directory.js';
+import { board, choose, copies, idea, openOptions, outsideOf, test, useVoice } from './directory.js';
 
 const KEY = 'sk-secret-key-123';
 const IDEA = 'Why do cats purr?';
@@ -341,6 +341,20 @@ test('the voice that somebody chose is still there after OpenRouter', async ({ p
   await page.getByText('Authorize').click();
   await expect(words(page)).toHaveText(BUSY);
   await expect(page.locator('#voice')).toHaveValue('builtin/bf_emma');
+});
+
+test('the volumes that somebody chose are still there after OpenRouter', async ({ page }) => {
+  await pretendOpenRouter(page, { exchange: 403 });
+  await start(page, { path: board('Clay') });
+  await openOptions(page);
+  await page.getByLabel('Music volume').selectOption('Quiet');
+  await page.getByLabel('Sound effects').selectOption('Off');
+  await create(page);
+  await goToOpenRouter(page);
+  await page.getByText('Authorize').click();
+  await expect(words(page)).toHaveText(BUSY);
+  await expect(page.locator('#music-level')).toHaveValue('quiet');
+  await expect(page.locator('#effects-level')).toHaveValue('off');
 });
 
 for (const [what, options] of [

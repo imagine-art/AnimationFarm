@@ -290,7 +290,7 @@ export function startResult({ box, voice, video, music, captions, writer }) {
     async openLink(hash) {
       const shared = await reel.openLink(hash);
       if (!shared) return false;
-      music.restore(shared.mood);
+      music.restore(shared.mood, shared.levels);
       captions.restore(shared.captions);
       $('#endline').checked = shared.endLine;
       begin();

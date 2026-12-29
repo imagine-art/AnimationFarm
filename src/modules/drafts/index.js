@@ -23,6 +23,8 @@ export const isDraft = (work) =>
   Boolean(work.script.trim()) &&
   (work.look === null || name(work.look)) &&
   typeof work.mood === 'string' &&
+  (work.levels === undefined ||
+    (work.levels?.constructor === Object && Object.entries(work.levels).flat().every(name))) &&
   (work.from === null || isSource(work.from)) &&
   (work.voice === undefined || typeof work.voice === 'string') &&
   (work.pictures === undefined || typeof work.pictures === 'boolean') &&
@@ -42,12 +44,27 @@ export const isDraft = (work) =>
       work.recording.every((s) => Number.isFinite(s) && s > 0 && s <= 180))) &&
   typeof work.endLine === 'boolean';
 
-function settings({ script, look, from, mood, voice, recording, asIs, swaps = [], cuts, pictures, captions, endLine }) {
+function settings({
+  script,
+  look,
+  from,
+  mood,
+  levels,
+  voice,
+  recording,
+  asIs,
+  swaps = [],
+  cuts,
+  pictures,
+  captions,
+  endLine,
+}) {
   return {
     version: VERSION,
     script,
     look: look ?? null,
     mood,
+    levels,
     voice,
     recording,
     asIs: asIs === true,

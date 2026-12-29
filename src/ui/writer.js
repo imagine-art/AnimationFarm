@@ -67,7 +67,7 @@ export function startWriter({ box, voice, music, onReady }) {
     try {
       const address = await reel.connect({ back: location.origin + location.pathname });
       const { board, look, from, script } = box;
-      pack({ script, board, look, from, voice: voice.picked, mood: music.mood });
+      pack({ script, board, look, from, voice: voice.picked, mood: music.mood, levels: music.levels });
       location.assign(address);
     } catch (error) {
       open(wordsFor(error, 'AI_BUSY'));
@@ -138,7 +138,7 @@ export function startWriter({ box, voice, music, onReady }) {
     if (work.look) box.pick(work.look, work.from);
     box.setScript(work.script);
     voice.restore(work.voice);
-    music.restore(work.mood);
+    music.restore(work.mood, work.levels);
   }
   async function finish({ url }) {
     const coming = reel.finishConnect({ url });
