@@ -73,6 +73,12 @@ const MIME_TYPES = {
   ".md": "text/markdown; charset=utf-8",
 };
 
+// "engine-films" starts with "engine", but it is a folder beside it
+export function isInside(folder, file) {
+  const rel = path.relative(path.resolve(folder), path.resolve(file));
+  return rel !== ".." && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
+}
+
 export function startStaticServer({ rootDir = REPO_ROOT, extraMount = null, port = 0, host = "127.0.0.1" } = {}) {
   const server = http.createServer((req, res) => {
     try {
@@ -83,7 +89,7 @@ export function startStaticServer({ rootDir = REPO_ROOT, extraMount = null, port
       if (extraMount && pathname.startsWith("/external/")) {
         const rel = pathname.slice("/external/".length);
         targetPath = path.resolve(extraMount, rel);
-        if (!targetPath.startsWith(path.resolve(extraMount))) {
+        if (!isInside(extraMount, targetPath)) {
           res.writeHead(403);
           res.end("Forbidden");
           return;
@@ -91,7 +97,7 @@ export function startStaticServer({ rootDir = REPO_ROOT, extraMount = null, port
       } else {
         const rel = pathname.replace(/^\/+/, "");
         targetPath = path.resolve(rootDir, rel);
-        if (!targetPath.startsWith(path.resolve(rootDir))) {
+        if (!isInside(rootDir, targetPath)) {
           res.writeHead(403);
           res.end("Forbidden");
           return;
