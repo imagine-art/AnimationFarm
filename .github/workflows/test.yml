@@ -21,6 +21,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+        env:
+          # The browser tests use ONNX Runtime Web. The Node package otherwise downloads CUDA from NuGet on Linux.
+          ONNXRUNTIME_NODE_INSTALL: skip
       - run: npm test
       # The install sometimes hangs on GitHub's computers. A second try has always worked.
       - name: Install the browsers

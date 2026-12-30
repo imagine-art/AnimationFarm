@@ -57,11 +57,39 @@ test('switching guides hides the old download until the new guide loads successf
   });
   await recipe.click();
   await expect(download(page)).toBeHidden();
+  await expect(page.locator('#copy')).toBeHidden();
+  await expect(page.locator('#text')).toBeEmpty();
   release();
   await expect(page.locator('#text')).toContainText("This file didn't load");
   await expect(download(page)).toBeHidden();
+  await expect(page.locator('#copy')).toBeHidden();
   await page.unroute('**/RECIPE.md');
   await recipe.click();
   await expect(download(page)).toHaveAttribute('download', /RECIPE\.md$/);
   await expect(download(page)).toBeVisible();
+  await expect(page.locator('#copy')).toBeVisible();
+});
+
+test('a late clipboard result belongs only to the guide that was copied', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText(text) {
+          window.copied = text;
+          return new Promise((done) => (window.finishCopy = done));
+        },
+      },
+    });
+  });
+  await open(page, addressOf('Toy worlds'));
+  const copy = page.locator('#copy');
+  await copy.click();
+  await page.getByRole('tab', { name: 'RECIPE.md' }).click();
+  await expect(copy).toBeVisible();
+  await page.evaluate(() => window.finishCopy());
+  await expect(copy).toHaveText('Copy');
+  await copy.click();
+  expect(await page.evaluate(() => window.copied)).toBe(await page.locator('#text').textContent());
+  await page.evaluate(() => window.finishCopy());
+  await expect(copy).toHaveText('Copied');
 });

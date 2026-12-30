@@ -30,7 +30,9 @@ export function startGuides({ files, inside, zip, name }) {
   const panel = $('#guide');
   const text = $('#text');
   const picture = $('#picture');
+  const copyButton = $('#copy');
   let open;
+  let selection = 0;
 
   const tabs = guides.map((file, i) => {
     const tab = element('button', { id: `tab-${i}`, onclick: () => show(file) }, file.path);
@@ -65,6 +67,7 @@ export function startGuides({ files, inside, zip, name }) {
     if (TEXT.test(file.path)) file.text = new TextDecoder().decode(data);
   }
   async function show(file) {
+    const current = ++selection;
     open = file;
     const index = guides.indexOf(file);
     tabs.forEach((tab, n) => {
@@ -75,8 +78,11 @@ export function startGuides({ files, inside, zip, name }) {
     point();
     panel.setAttribute('aria-label', file.path);
     $('#guide-about').textContent = ABOUT[file.kind] ?? file.path;
-    $('#copy').textContent = 'Copy';
-    $('#copy').hidden = !TEXT.test(file.path);
+    copyButton.textContent = 'Copy';
+    copyButton.hidden = true;
+    picture.hidden = true;
+    text.hidden = false;
+    text.textContent = '';
     // Even a guide with its own URL can take time to load or fail.
     const download = $('#download');
     download.hidden = true;
@@ -88,7 +94,8 @@ export function startGuides({ files, inside, zip, name }) {
       console.error(error);
       problem = "This file didn't load. Select it again to retry.";
     }
-    if (open !== file) return;
+    if (current !== selection) return;
+    copyButton.hidden = Boolean(problem) || !TEXT.test(file.path) || !file.text;
     if (!problem && file.url) Object.assign(download, { href: file.url, download: nameOf(file), hidden: false });
     const shows = !problem && PICTURE.test(file.path);
     picture.hidden = !shows;
@@ -112,8 +119,10 @@ export function startGuides({ files, inside, zip, name }) {
     show(guides[next]);
     tabs[next].focus();
   });
-  $('#copy').addEventListener('click', async () => {
-    $('#copy').textContent = open.text && (await copy(open.text)) ? 'Copied' : "Couldn't copy";
+  copyButton.addEventListener('click', async () => {
+    const current = selection;
+    const worked = await copy(open.text);
+    if (current === selection) copyButton.textContent = worked ? 'Copied' : "Couldn't copy";
   });
 
   $('#others').hidden = !others.length;
