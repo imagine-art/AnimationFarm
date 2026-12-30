@@ -445,3 +445,30 @@ dialog details {
     font-size: 14px;
   }
 }
+.saying {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto auto;
+  gap: 8px 12px;
+  align-items: center;
+  margin-top: 12px;
+}
+.saying input {
+  min-width: 0;
+}
+#guesses,
+#sayingnote {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+@media (max-width: 560px) {
+  .saying {
+    grid-template-columns: 1fr 1fr;
+  }
+  .saying .link {
+    justify-self: end;
+  }
+  .saying .listen {
+    justify-self: start;
+  }
+}

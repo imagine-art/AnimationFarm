@@ -86,6 +86,7 @@
                           <button class="link" id="hear-voice" type="button" hidden>Preview voice</button>
                           <span id="voicenote" role="status"></span>
                           <button class="link" id="otherfile" type="button" hidden>Choose another file</button>
+                          <button class="link" id="fixwords" type="button" hidden>Fix how a word is said</button>
                         </p>
                         <!-- local -->
                         <button class="link" id="morevoices" type="button">Get more voices</button>
@@ -293,6 +294,17 @@
         </div>
       </form>
     </dialog>
+    <dialog id="sayings" aria-labelledby="sayingstitle">
+      <button class="close" type="button">Close</button>
+      <h2 id="sayingstitle">How to say it</h2>
+      <p class="about">
+        Write a word the way it sounds. The voice reads that, and your captions keep the real spelling.
+      </p>
+      <p id="guesses" hidden></p>
+      <div id="sayinglist"></div>
+      <p id="sayingnote" role="status"></p>
+      <div class="choices"><button class="mid quiet" id="addsaying" type="button">Add a word</button></div>
+    </dialog>
     <!-- local -->
     <dialog id="voices" aria-labelledby="voicestitle">
       <button class="close" type="button">Close</button>
@@ -336,7 +348,10 @@
           Wait until the app opens. Then open this video there, with your words and the style.
           <details>
             <summary>Does the app address show a different port?</summary>
-            <label>Use the number after localhost: <select id="app-port"></select></label>
+            <label
+              >Use the number after localhost:
+              <select id="app-port"></select
+            ></label>
           </details>
           <a id="open-there" class="mid quiet" href="http://localhost:4321/" target="_blank" rel="noopener"
             >Open this video there</a

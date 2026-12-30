@@ -3,6 +3,7 @@ import * as reel from '../conductor.js';
 import { $, PAGES, copy, element, openDialog, screen } from './page.js';
 import { wordsFor } from './words.js';
 import { startNarration } from './narration.js';
+import { startSayings } from './sayings.js';
 
 const COMMAND = 'node local/server.mjs';
 const DEMO = location.protocol === 'file:'; // the one-file demo from vite.demo.config.js
@@ -65,6 +66,7 @@ export function startVoice({ script, onChange, beforeRecord }) {
     preview.hidden = voice?.kind !== 'builtin' || opened !== true;
     $('#record-voice').disabled = opened !== true;
     $('#otherfile').hidden = voice?.kind !== OWN;
+    $('#fixwords').hidden = DEMO || !voice || voice.kind === OWN || opened !== true;
     if (opened !== true) note.textContent = 'Opening your file';
     else if (problem) note.textContent = problem;
     else if (voice?.kind === OWN) note.replaceChildren('Your reel uses ', element('bdi', {}, voice.name), '.');
@@ -96,6 +98,13 @@ export function startVoice({ script, onChange, beforeRecord }) {
     if (menu.value !== OWN || choices.has(OWN)) return use(menu.value); // a recording cannot be picked again as a file
     menu.value = used; // until a file is open, the choice from before stays
     choose();
+  });
+
+  startSayings({
+    script,
+    voice: chosen,
+    beforeHear: stopSample,
+    download: () => (chosen()?.kind === 'builtin' && !able.saved ? able.megabytes : 0),
   });
 
   // ---------- the person's own audio ----------
