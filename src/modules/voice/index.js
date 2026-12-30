@@ -1,18 +1,23 @@
 // Job: read lines aloud.
 // voices()  Out: [{ kind, id, name }]
-// speak     In: { lines, voice: { kind: 'builtin' | 'local', id }, onProgress(0..1), signal }
+// speak     In: { lines, voice: { kind: 'builtin' | 'local', id }, says?: [{ word, say }], onProgress(0..1), signal }
 //           Out: one clip for each line: { audio: AudioBuffer, words: [{ text, start, end }], mouth?: [{ start, end, open }] },
 //           times from the start of the clip
 //           Fails with the code VOICE_FAILED or VOICEBOX_CLOSED
+// hear      In: { text, voice, onProgress, signal }   Out: one clip, for listening to a word
+// sayings, keepSayings, guesses   how to say a word. See sayings.js and guesses.js
 // canRead   In: { text, voice }   Out: false when the voice does not know the language
 // openOwnAudio, alignOwnAudio   the person's own recording instead of a voice. See own-audio.js
 // statedLength   In: File   Out: how many seconds an audio file says it lasts, or 0. It does not open the whole file
 // It does not know what a scene is, or where the sound goes.
 import { speakLocal, voicesLocal } from './local.js';
+import { respell, sayings, wordTimes } from './sayings.js';
 import { isKnownSilent } from './silent-chip.js';
 import { trim } from './trim.js';
 export { canRead } from './can-read.js';
+export { guesses } from './guesses.js';
 export { alignOwnAudio, openOwnAudio, statedLength } from './own-audio.js';
+export { keepSayings, sayings } from './sayings.js';
 
 const BUILTIN = [
   { kind: 'builtin', id: 'af_bella', name: 'Bella' },
@@ -42,9 +47,18 @@ export async function canSpeak() {
 }
 
 const spoken = new Map(); // finished lines from the last script, so an unchanged line is never read twice
-export async function speak({ lines, voice, onProgress = () => {}, signal }) {
+export async function speak({ lines, voice, says = sayings(), onProgress = () => {}, signal }) {
+  const read = lines.map((line) => respell(line, says));
+  const clips = await careful(readAll, { lines: read.map(({ text }) => text), voice, onProgress, signal });
+  // The captions show the words as they are written, so their times go with those.
+  return clips.map((clip, i) => (read[i].groups ? { ...clip, words: wordTimes(clip.words, read[i].groups) } : clip));
+}
+export const hear = ({ text, voice, onProgress = () => {}, signal }) =>
+  careful(async () => trim(await (await reader({ voice, onProgress, signal }))(text)), { signal });
+async function careful(work, options) {
+  const { signal } = options;
   try {
-    return await readAll({ lines, voice, onProgress, signal });
+    return await work(options);
   } catch (error) {
     signal?.throwIfAborted();
     error.code ||= 'VOICE_FAILED'; // the browser's own errors can have the code 0
@@ -57,12 +71,7 @@ async function readAll({ lines, voice, onProgress, signal }) {
   for (const key of spoken.keys()) if (!keys.includes(key)) spoken.delete(key);
   const clips = [];
   const share = voice.kind === 'builtin' && !spoken.size ? 0.5 : 0; // the first time, half of the bar is the download
-  const one =
-    voice.kind === 'local'
-      ? (text) => speakLocal({ text, voice: voice.id, signal })
-      : await (
-          await import('./builtin.js')
-        ).open({ voice: voice.id, fast: (await canSpeak()).fast, onProgress: (k) => onProgress(k * share), signal });
+  const one = await reader({ voice, onProgress: (k) => onProgress(k * share), signal });
   for (const [i, text] of lines.entries()) {
     signal?.throwIfAborted();
     const key = keys[i];
@@ -76,6 +85,12 @@ async function readAll({ lines, voice, onProgress, signal }) {
   }
   signal?.throwIfAborted();
   return clips;
+}
+// Answers a function that reads one line.
+async function reader({ voice, onProgress, signal }) {
+  if (voice.kind === 'local') return (text) => speakLocal({ text, voice: voice.id, signal });
+  const { open } = await import('./builtin.js');
+  return open({ voice: voice.id, fast: (await canSpeak()).fast, onProgress, signal });
 }
 // A line of dots or signs has nothing to say, so it is a short silence.
 const hasWords = (text) => /[\p{L}\p{N}]/u.test(text);
