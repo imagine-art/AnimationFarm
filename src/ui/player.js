@@ -4,9 +4,11 @@ export function makePlayer({ onSound }) {
   let context;
   let sound;
   let source;
+  let output;
   let from = 0; // where the reel was when the clock started, in seconds
   let since = null; // when the clock started, or null while paused
   let turn = 0;
+  let muted = false;
 
   const now = () => performance.now() / 1000;
   const time = () => (since === null ? from : from + now() - since);
@@ -19,7 +21,7 @@ export function makePlayer({ onSound }) {
     if (!sound || since === null || context?.state !== 'running' || time() >= sound.duration) return;
     source = context.createBufferSource();
     source.buffer = sound;
-    source.connect(context.destination);
+    source.connect(output ?? context.destination);
     source.start(0, time());
   }
   const wake = () => context?.state === 'suspended' && context.resume().catch(() => {});
@@ -33,10 +35,16 @@ export function makePlayer({ onSound }) {
     get silent() {
       return context?.state !== 'running';
     },
+    get muted() {
+      return muted;
+    },
     // Call this inside a click. Browsers allow sound only after one.
     open() {
       if (!context) {
         context = new AudioContext();
+        output = context.createGain();
+        output.gain.value = muted ? 0 : 1;
+        output.connect(context.destination);
         context.onstatechange = () => {
           sing();
           if (context?.state === 'running') onSound();
@@ -63,12 +71,18 @@ export function makePlayer({ onSound }) {
       since = null;
       hush();
     },
+    mute(value = !muted) {
+      muted = Boolean(value);
+      if (output && context) output.gain.setTargetAtTime(muted ? 0 : 1, context.currentTime, 0.01);
+      return muted;
+    },
     // Gives the memory back.
     close() {
       turn++;
       hush();
+      output?.disconnect();
       context?.close();
-      context = sound = undefined;
+      context = output = sound = undefined;
       since = null;
       from = 0;
     },

@@ -16,6 +16,7 @@ export function startTimeline({ player, what, busy, pause, scenes }) {
   const position = $('#position');
   const cover = $('#cover');
   const toggle = $('#playback');
+  const mute = $('#mute');
   const canvas = $('#pause');
   let fresh = true;
   let drawing = false;
@@ -54,6 +55,17 @@ export function startTimeline({ player, what, busy, pause, scenes }) {
     canvas.setAttribute('aria-label', action + ' the reel');
     toggle.classList.toggle('paused', !playing);
   }
+  function showMute() {
+    const muted = player.muted;
+    mute.textContent = muted ? 'Unmute' : 'Mute';
+    mute.setAttribute('aria-label', muted ? 'Unmute preview' : 'Mute preview');
+    mute.setAttribute('aria-pressed', String(muted));
+  }
+  mute.onclick = () => {
+    player.mute();
+    showMute();
+  };
+  showMute();
   function showTime(t, duration) {
     const max = String(Math.ceil(duration * 100) / 100);
     if (seek.max !== max) seek.max = max;

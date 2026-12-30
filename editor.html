@@ -124,6 +124,7 @@
                 </button>
                 <input id="seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="Reel position" />
                 <span id="position" aria-hidden="true"></span>
+                <button type="button" id="mute" aria-label="Mute preview" aria-pressed="false">Mute</button>
               </div>
               <div class="progress">
                 <p id="say" tabindex="-1"></p>
@@ -336,7 +337,10 @@
           Wait until the app opens. Then open this video there, with your words and the style.
           <details>
             <summary>Does the app address show a different port?</summary>
-            <label>Use the number after localhost: <select id="app-port"></select></label>
+            <label
+              >Use the number after localhost:
+              <select id="app-port"></select
+            ></label>
           </details>
           <a id="open-there" class="mid quiet" href="http://localhost:4321/" target="_blank" rel="noopener"
             >Open this video there</a

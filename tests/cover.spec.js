@@ -18,6 +18,14 @@ const pixels = (page) => page.locator('#reel').evaluate((canvas) => canvas.toDat
 
 test('every browser: scrubbing pauses the reel and the cover matches the chosen frame', async ({ page }) => {
   await openExport(page);
+  const mute = page.locator('#mute');
+  await expect(mute).toHaveAccessibleName('Mute preview');
+  await mute.click();
+  await expect(mute).toHaveAccessibleName('Unmute preview');
+  await expect(mute).toHaveAttribute('aria-pressed', 'true');
+  await mute.click();
+  await expect(mute).toHaveAccessibleName('Mute preview');
+  await expect(mute).toHaveAttribute('aria-pressed', 'false');
   const slider = page.getByRole('slider', { name: 'Reel position' });
   await slider.press('Home');
   await slider.press('PageUp');

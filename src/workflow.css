@@ -146,7 +146,7 @@ body[data-state='done'] #steps {
 }
 body[data-state='done'] #timeline {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   gap: 10px;
   align-items: center;
   margin: -8px 0 6px;
@@ -184,6 +184,9 @@ body[data-state='done'] #timeline {
 #position {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+}
+#mute {
+  min-width: 62px;
 }
 #export-info .tick {
   padding: 0;

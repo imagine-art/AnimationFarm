@@ -16,7 +16,7 @@ On a phone, open **Export** and scroll down. As soon as the reel has left the sc
 6. Open **Voice and music**. Try **Preview voice** for Bella, Fenrir and Emma. Each should play a short sample without a download. Try **Play sample** with each music. Choose **No voice, music only** and **Calm**.
 7. Press **Create video** and time the first frame. Aim for 15 seconds or less on Android. In **Watch**, tap the reel to pause and resume. Check that the captions fit and that you hear Calm.
 8. In **Edit**, try each look. Tap a line and change a picture. Change the words in a different line and make the video again. Your picture should stay.
-9. In **Export**, try **Back to editing**, then return and choose **Save video**. Switch to another app briefly and come back. Check the downloaded file for sound, captions and smooth playback at the start, middle and end. If saving fails, check for a useful message.
+9. In **Export**, try **Back to editing**, then return and choose **Save video**. Switch to another app briefly and come back. Check the downloaded file for sound, captions and smooth playback at the start, middle and end. Use **Mute preview** to check the visuals silently, then unmute before checking the live sound. If saving fails, check for a useful message.
 
 ## Check the downloads
 
