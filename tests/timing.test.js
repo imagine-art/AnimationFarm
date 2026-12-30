@@ -52,6 +52,17 @@ test('silence around the voice is cut, the voice is not', () => {
   assert.ok(to >= 2000 && to <= 2080, `ends at ${to}`);
 });
 
+test('trimming keeps speech in the final partial window', () => {
+  for (const rate of [1000, 24000, 48000]) {
+    const sound = new Float32Array(rate + Math.round(rate * 0.009));
+    sound.fill(0.5, rate / 10, rate / 5);
+    sound.fill(0.5, rate);
+    assert.deepEqual(bounds(sound, rate), [Math.round(rate * 0.07), sound.length]);
+    sound.fill(0, rate);
+    assert.deepEqual(bounds(sound, rate), [Math.round(rate * 0.07), Math.round(rate * 0.26)]);
+  }
+});
+
 test('the parts of one recording follow each other without a gap', () => {
   const part = (duration) => ({ ...clip(duration, [{ text: 'x', start: 0, end: duration }]), joined: true });
   const { scenes, duration } = timeLines({ lines: ['One.', 'Two.', 'Three.'], clips: [part(2), part(0.5), part(3)] });

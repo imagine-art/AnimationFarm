@@ -3,11 +3,12 @@ export function bounds(samples, rate) {
   const step = Math.round(rate * 0.02);
   const loud = (at) => {
     let power = 0;
-    for (let i = at; i < at + step; i++) power += samples[i] * samples[i];
-    return power / step > 3e-5; // about -45 dBFS
+    const end = Math.min(at + step, samples.length);
+    for (let i = at; i < end; i++) power += samples[i] * samples[i];
+    return power / (end - at) > 3e-5; // about -45 dBFS
   };
   let a = 0;
-  let b = Math.floor(samples.length / step) - 1;
+  let b = Math.ceil(samples.length / step) - 1;
   while (a < b && !loud(a * step)) a++;
   while (b > a && !loud(b * step)) b--;
   return [
