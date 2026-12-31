@@ -20,13 +20,13 @@ MODELS = {
 }
 VEO = (4, 6, 8)
 MOVES = {
-    "push in": r"push(es|ing)?[- ]in|dolly in|creeps? (in|closer|forward)|moves? closer",
-    "pull back": r"pull(s|ing)?[- ](back|out)|dolly out|moves? away",
+    "push in": r"\b(push(es|ing)?[- ]in|dolly in|creeps? (in|closer|forward)|moves? closer)",
+    "pull back": r"\b(pull(s|ing)?[- ](back|out)|dolly out|moves? away)",
     "pan": r"\bpan(s|ning)?\b",
     "tilt": r"\btilt(s|ing)?\b",
-    "track": r"\btrack(s|ing)?\b|follows?|slides?",
-    "orbit": r"\borbit(s|ing)?\b|circles?|\barc(s|ing)?\b",
-    "crane": r"\bcrane(s)?\b|rises?|lowers?",
+    "track": r"\b(track(s|ing)?|follows?|slides?)\b",
+    "orbit": r"\b(orbit(s|ing)?|circles?|arc(s|ing)?)\b",
+    "crane": r"\b(cranes?|rises?|lowers?)\b",
     "zoom": r"\bzoom(s|ing)?\b",
 }
 VAGUE = r"\b(beautiful|epic|stunning|amazing|masterpiece|breathtaking|emotional|sad|lonely|happy|nostalgic|dreamy|magical|perfect|8k|4k|ultra[- ]?hd|award[- ]winning|trending)\b"
