@@ -13,14 +13,19 @@ const LEAD = 0.15; // seconds before the first word
 const TAIL = 1.2; // seconds after the last word, so that the finished picture stays
 
 // In: "Use *one* line."   Out: the words, and which of them are key words
+// A star may stand anywhere in a word: “*yes*”, *sun*'s, *well*-known. A word is a key word when a part of it is between stars.
 export function readWords(say) {
   const words = [];
   let key = false;
   for (const raw of say.trim().split(/\s+/)) {
-    if (raw.startsWith('*')) key = true;
+    if (raw === '*') continue; // a times sign: 5 * 3
+    let marked = false;
+    for (const [i, part] of raw.split('*').entries()) {
+      if (i) key = !key;
+      if (key && /[^.,!?;:…"'“”‘’()–—-]/.test(part)) marked = true;
+    }
     const text = raw.replaceAll('*', '');
-    if (text) words.push({ text, key });
-    if (/\*[.,!?;:…"”’)]*$/.test(raw)) key = false;
+    if (text) words.push({ text, key: marked });
   }
   return words;
 }

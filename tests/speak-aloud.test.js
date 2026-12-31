@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { pathToFileURL } from 'node:url';
 
 const HAND = path.resolve(import.meta.dirname, '../factory/by-hand');
 const KITS = ['math-and-data', 'motion-graphics'];
@@ -65,5 +66,32 @@ for (const kit of KITS) {
   test(`${kit}: "aloud" with another number of sentences is read in one piece`, (t) => {
     const answer = speak(t, kit, { say: 'We sold 300. In 2 days.', aloud: 'We sold three hundred in two days.' });
     assert.deepEqual(answer, { said: ['We sold three hundred in two days.'], caption: 'We sold 300. In 2 days.' });
+  });
+
+  test(`${kit}: only the words between stars are key words`, async () => {
+    const { readWords } = await import(pathToFileURL(path.join(HAND, kit, 'kit/engine/voice/speak.mjs')));
+    for (const [say, keys] of [
+      ['Use *one* line.', ['one']],
+      ['Start with *one circle* that turns.', ['one', 'circle']],
+      ['Look at *this one.* Then go.', ['this', 'one.']],
+      ['And another one *on that*. And another.', ['on', 'that.']],
+      ["The *sun*'s light is old.", ["sun's"]],
+      ['A *well*-known trick for you.', ['well-known']],
+      ['The *one*—two three.', ['one—two']],
+      ['Say “*yes*” now.', ['“yes”']],
+      ['(*Never*) do this.', ['(Never)']],
+      ['Say *“oh yes”* now.', ['“oh', 'yes”']],
+      ['It costs $*5* or *50 %* more.', ['$5', '50', '%']],
+      ['A 5 * 3 grid.', []],
+      ['No stars here.', []],
+    ]) {
+      const words = readWords(say);
+      assert.equal(words.map((w) => w.text).join(' '), say.replaceAll('*', '').replace(/ +/g, ' '));
+      assert.deepEqual(
+        words.filter((w) => w.key).map((w) => w.text),
+        keys,
+        say,
+      );
+    }
   });
 }
