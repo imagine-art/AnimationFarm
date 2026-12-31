@@ -1,7 +1,8 @@
 // The Save video button, and Share on devices that have a share sheet.
 import * as reel from '../conductor.js';
 import { keepAwake } from './awake.js';
-import { $, announceProgress, copy, element, face } from './page.js';
+import { $, announceProgress, copy, download, face } from './page.js';
+import { startSlides } from './slides.js';
 import { timeLabel } from './timeline.js';
 import { wordsFor } from './words.js';
 
@@ -13,6 +14,7 @@ export function startSaving({ what, waiting, say, onStart, onEnd, narrator }) {
   let file = null; // the last finished video, kept for Share
   let voiceNotice;
   const files = startFiles(what);
+  startSlides({ what, onOpen: onStart });
 
   function describe() {
     if (job || document.body.dataset.state !== 'done') return;
@@ -131,12 +133,6 @@ export function startSaving({ what, waiting, say, onStart, onEnd, narrator }) {
   };
 }
 
-function download(file) {
-  const url = URL.createObjectURL(file);
-  element('a', { href: url, download: file.name }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
-
 // All files come from the current reel. Never fetch the voice again or generate a new image.
 function startFiles(what) {
   const status = $('#download-status');
@@ -208,7 +204,7 @@ function startFiles(what) {
     describe(clips, waiting) {
       voice.hidden = !clips?.length;
       captions.disabled = waiting;
-      sheet.disabled = waiting;
+      sheet.disabled = $('#slides').disabled = waiting;
       const timing = waiting
         ? ' Caption timing will be ready with the voice.'
         : clips?.[0]?.joined

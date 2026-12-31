@@ -3,7 +3,7 @@ import * as catalog from './modules/catalog/index.js';
 import { planShots } from './modules/clips/index.js';
 export { filmPrice, makeFilm } from './modules/clips/index.js';
 import { canDraw, draw, drawEndLine, drawOver, FPS, H, loadShapes, prepare, sceneAt, W } from './modules/draw/index.js';
-import { captionChanges, captionStyle } from './modules/draw/index.js';
+import { captionChanges, captionStyle, drawSlideWords } from './modules/draw/index.js';
 export { CAPTION_PRESETS, captionStyle } from './modules/draw/index.js';
 export { find } from './modules/find/index.js';
 export { draft, keepDraft } from './modules/drafts/index.js';
@@ -22,6 +22,8 @@ import { carryPictures, checkBoard, cuePictures, LIMITS, planScenes, putPicture 
 import { fitLines, isIdea, linesOf } from './modules/plan/lines.js';
 import { route } from './modules/route/index.js';
 import { storyboard } from './modules/save/storyboard.js';
+import { fileName } from './modules/save/file-name.js';
+import { slides } from './modules/save/slides.js';
 import { fromLink, toLink } from './modules/share/index.js';
 import { makeMusic, mix, openOwnMusic as openMusic } from './modules/sound/index.js';
 import { timeLines, trimToLimit } from './modules/timing/index.js';
@@ -39,6 +41,8 @@ import {
 } from './modules/writer/index.js';
 
 export const FRAME = { width: W, height: H };
+export { fileName };
+export { slideName, slidesPdf, slidesZip } from './modules/save/slides.js';
 export { subtitles } from './modules/save/subtitles.js';
 export { narration } from './modules/save/narration.js';
 export { canDraw, canRead, canSpeak, cleanAnswer, openOwnAudio, prepare, requestText, sceneAt, pathsOf, voices };
@@ -262,16 +266,25 @@ export async function soundtrack(board, look, clips = [], mood = 'auto', track) 
 
 export const soundOf = ({ board, look, clips, mood, track }) => soundtrack(board, look, clips, mood, track?.audio);
 
-export async function saveStoryboard({ board, look, film, signal, onProgress }) {
+// Pictures of single moments, without captions. small is quicker and good enough for a thumbnail.
+async function withStills({ board, look, film, small, signal }, use) {
   signal.throwIfAborted();
   const reader = film && { shots: film.shots, ...(await film.fork()) };
   const drawFrame = reader
     ? (ctx, time) => drawFilm(ctx, board, reader, time, { captions: false })
-    : (ctx, time) => draw(ctx, board, look, time, { small: true });
-  return storyboard({ board, ...FRAME, drawFrame, signal, onProgress }).finally(() => reader?.close());
+    : (ctx, time) => draw(ctx, board, look, time, { small, captions: false });
+  return use({ board, ...FRAME, drawFrame, signal }).finally(() => reader?.close());
 }
+export const saveStoryboard = ({ onProgress, ...reel }) =>
+  withStills({ ...reel, small: true }, (stills) => storyboard({ ...stills, onProgress }));
 
-// Answers { blob, name }. The name comes from the first words, with plain letters only.
+// The choices for the slides are in src/modules/save/slides.js, and those for their words in src/modules/draw/slide-words.js
+export const makeSlides = (reel) =>
+  withStills(reel, (stills) =>
+    slides({ ...reel, ...stills, drawWords: (ctx, at) => drawSlideWords(ctx, reel.look, { ...reel, ...at }) }),
+  );
+
+// Answers { blob, name }.
 export async function saveReel({ board, look, clips, mood, track, film, endLine, captions, onProgress, signal }) {
   const [{ saveVideo }, audio] = await Promise.all([
     import('./modules/save/index.js'),
@@ -292,11 +305,4 @@ export async function saveReel({ board, look, clips, mood, track, film, endLine,
     signal,
   });
   return { blob, name: `${fileName(board.scenes[0].line)}.${extension}` };
-}
-export function fileName(line) {
-  const plain = line
-    .normalize('NFKD')
-    .toLowerCase()
-    .replace(/[\u0300-\u036f'’]/g, '');
-  return ['animationfarm', ...(plain.match(/[a-z0-9]+/g)?.slice(0, 4) ?? [])].join('-');
 }
