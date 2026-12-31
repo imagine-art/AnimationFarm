@@ -62,7 +62,7 @@ export function startDesktop({ box, source, music, voice, captions }) {
   for (let n = 4321; n <= 4330; n++) port.add(new Option(String(n), String(n)));
   port.addEventListener('change', () => (link.port = port.value));
   return async function openDesktop(mode) {
-    const { script, look } = box;
+    const { whole: script, look } = box;
     const target = new URL(boardOf(source.shown), link.origin);
     target.searchParams.set('mode', mode);
     const picked = voice.picked;

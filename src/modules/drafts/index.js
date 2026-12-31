@@ -28,6 +28,7 @@ export const isDraft = (work) =>
   (work.pictures === undefined || typeof work.pictures === 'boolean') &&
   (work.asIs === undefined || typeof work.asIs === 'boolean') &&
   (work.cuts === undefined || work.cuts === 2) &&
+  (work.series === undefined || isSeries(work.series)) &&
   Array.isArray(work.swaps) &&
   work.swaps.length <= 80 &&
   work.swaps.every(isSwap) &&
@@ -42,7 +43,18 @@ export const isDraft = (work) =>
       work.recording.every((s) => Number.isFinite(s) && s > 0 && s <= 180))) &&
   typeof work.endLine === 'boolean';
 
-function settings({ script, look, from, mood, voice, recording, asIs, swaps = [], cuts, pictures, captions, endLine }) {
+// A long script can be a series of reels, each with its own picture changes.
+const isSeries = (series) =>
+  Number.isInteger(series?.seconds) &&
+  Number.isInteger(series.part) &&
+  series.part >= 0 &&
+  typeof series.shown === 'boolean' &&
+  Array.isArray(series.swaps) &&
+  series.swaps.length <= 999 &&
+  series.swaps.every((swaps) => Array.isArray(swaps) && swaps.length <= 80 && swaps.every(isSwap));
+
+function settings({ script, look, from, mood, voice, swaps = [], captions, endLine, ...work }) {
+  const { series, recording, asIs, cuts, pictures } = work;
   return {
     version: VERSION,
     script,
@@ -54,6 +66,7 @@ function settings({ script, look, from, mood, voice, recording, asIs, swaps = []
     from: isSource(from) ? { kind: from.kind, id: from.id } : null,
     swaps,
     cuts,
+    series,
     pictures: pictures === true,
     captions,
     endLine: endLine !== false,

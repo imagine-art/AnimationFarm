@@ -202,6 +202,14 @@ export function startVoice({ script, onChange, beforeRecord }) {
         used = menu.value = id;
         explain();
       }),
+    // The person's own audio reads one part of a series. The next part needs a recording of its own.
+    endPart(number) {
+      if (used !== OWN) return;
+      choices.delete(OWN);
+      use('');
+      problem = `Your audio was for part ${number}. Add the audio for this part, or choose a voice.`;
+      explain();
+    },
     get chosen() {
       return chosen();
     },

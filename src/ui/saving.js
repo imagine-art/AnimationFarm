@@ -163,7 +163,7 @@ function startFiles(what) {
         const blob = await make(board, clips);
         if (token !== session) return;
         if (!blob?.size) throw new Error('Empty file');
-        const name = reel.fileName(board.scenes[0].line) + '.' + extension;
+        const name = reel.nameOf(board) + '.' + extension;
         download(new File([blob], name, { type: blob.type }));
         status.textContent = label + ' saved to your downloads.';
       } catch {
@@ -194,7 +194,7 @@ function startFiles(what) {
         },
       });
       if (drawing !== mine) return;
-      const name = reel.fileName(settings.board.scenes[0].line) + '-storyboard.html';
+      const name = reel.nameOf(settings.board) + '-storyboard.html';
       download(new File([blob], name, { type: blob.type }));
       status.textContent = 'Storyboard saved. Open it in a browser to print or save as PDF.';
     } catch {

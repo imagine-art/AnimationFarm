@@ -3,7 +3,7 @@ import * as catalog from './modules/catalog/index.js';
 import { planShots } from './modules/clips/index.js';
 export { filmPrice, makeFilm } from './modules/clips/index.js';
 import { canDraw, draw, drawEndLine, drawOver, FPS, H, loadShapes, prepare, sceneAt, W } from './modules/draw/index.js';
-import { captionChanges, captionStyle } from './modules/draw/index.js';
+import { captionChanges, captionStyle, drawPart } from './modules/draw/index.js';
 export { CAPTION_PRESETS, captionStyle } from './modules/draw/index.js';
 export { find } from './modules/find/index.js';
 export { draft, keepDraft } from './modules/drafts/index.js';
@@ -20,7 +20,9 @@ import {
 } from './modules/pictures/index.js';
 import { carryPictures, checkBoard, cuePictures, LIMITS, planScenes, putPicture } from './modules/plan/index.js';
 import { fitLines, isIdea, linesOf } from './modules/plan/lines.js';
+import { partsOf as cutParts } from './modules/plan/series.js';
 import { route } from './modules/route/index.js';
+import { nameOf } from './modules/save/names.js';
 import { storyboard } from './modules/save/storyboard.js';
 import { fromLink, toLink } from './modules/share/index.js';
 import { makeMusic, mix, openOwnMusic as openMusic } from './modules/sound/index.js';
@@ -42,7 +44,7 @@ export const FRAME = { width: W, height: H };
 export { subtitles } from './modules/save/subtitles.js';
 export { narration } from './modules/save/narration.js';
 export { canDraw, canRead, canSpeak, cleanAnswer, openOwnAudio, prepare, requestText, sceneAt, pathsOf, voices };
-export { addOwnPicture, browserAi, computerAi, connect, finishConnect, isIdea, ownPicture, writeScript };
+export { addOwnPicture, browserAi, computerAi, connect, finishConnect, isIdea, nameOf, ownPicture, writeScript };
 
 // ---------- the storyboard ----------
 const loadPictures = (names) =>
@@ -80,6 +82,10 @@ export function makeBoard(script, before, audio, recording) {
   const timing = timeLines({ lines, clips });
   return { board: withTiming(plan, timing), seconds: recording ? timing.duration : seconds };
 }
+
+// A long script as a series of reels, none longer than these seconds. Out: [{ text, seconds }]
+const secondsOf = (line) => timeLines({ lines: [line] }).duration;
+export const partsOf = (script, seconds) => cutParts({ script, seconds, secondsOf });
 
 // Reads the storyboard aloud. The new storyboard follows the voice, and the clips go into the sound.
 export async function addVoice(board, voice, { onProgress, signal } = {}) {
@@ -157,7 +163,8 @@ export function makeLink({ script, look, board, mood, captions, endLine, start }
   if (mood === 'own') mood = 'auto';
   if (captions) captions = captionChanges(captions) ?? (start ? {} : undefined);
   const cuts = swaps.length && board.legacyScript !== script ? 2 : undefined;
-  return toLink({ script: script.slice(0, LONGEST_IN_LINK), look, swaps, cuts, mood, captions, endLine, start });
+  const part = board?.part?.shown ? [board.part.number, board.part.of] : undefined;
+  return toLink({ script: script.slice(0, LONGEST_IN_LINK), look, swaps, cuts, part, mood, captions, endLine, start });
 }
 const LONGEST_IN_LINK = 12_000; // letters. A reel uses 4,000 at most
 
@@ -180,6 +187,7 @@ export async function openLink(hash) {
   const styled = link.captions !== undefined;
   const captions = link.captions === false ? false : captionStyle(link.captions);
   const board = draftBoard(link);
+  if (link.part) board.part = { number: link.part[0], of: link.part[1], shown: true };
   return captions !== null && checkBoard(board).ok ? { script, look, board, mood, captions, endLine, styled } : null;
 }
 
@@ -208,6 +216,7 @@ export const startLink = ({ look, ...choices }) =>
 // ---------- one frame ----------
 const END = 1.5; // seconds that the closing line shows
 function closing(ctx, board, look, t, { endLine, captions }) {
+  if (board.part?.shown) drawPart(ctx, look, board.part);
   if (endLine && t >= board.duration - END) drawEndLine(ctx, look, captions);
 }
 export function drawFrame(ctx, board, look, t, { small, endLine, captions } = {}) {
@@ -271,7 +280,7 @@ export async function saveStoryboard({ board, look, film, signal, onProgress }) 
   return storyboard({ board, ...FRAME, drawFrame, signal, onProgress }).finally(() => reader?.close());
 }
 
-// Answers { blob, name }. The name comes from the first words, with plain letters only.
+// Answers { blob, name }.
 export async function saveReel({ board, look, clips, mood, track, film, endLine, captions, onProgress, signal }) {
   const [{ saveVideo }, audio] = await Promise.all([
     import('./modules/save/index.js'),
@@ -291,12 +300,5 @@ export async function saveReel({ board, look, clips, mood, track, film, endLine,
     onProgress,
     signal,
   });
-  return { blob, name: `${fileName(board.scenes[0].line)}.${extension}` };
-}
-export function fileName(line) {
-  const plain = line
-    .normalize('NFKD')
-    .toLowerCase()
-    .replace(/[\u0300-\u036f'’]/g, '');
-  return ['animationfarm', ...(plain.match(/[a-z0-9]+/g)?.slice(0, 4) ?? [])].join('-');
+  return { blob, name: `${nameOf(board)}.${extension}` };
 }

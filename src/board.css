@@ -85,6 +85,43 @@ textarea::placeholder {
   color: var(--bad);
   font-size: 15px;
 }
+/* A long script can be a series. */
+#series {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+#series .tick {
+  padding: 0;
+  color: var(--text);
+  font-size: 15px;
+}
+#series-note {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+#series-note:empty {
+  display: none;
+}
+#series-choices:not([hidden]),
+#series-parts:not([hidden]) {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+#series-choices {
+  margin-top: 12px;
+}
+#series-choices label:not(.tick) {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+#series-parts > label:not(.tick) {
+  margin-bottom: -6px;
+}
 #where-title {
   margin-top: 24px;
 }
@@ -197,6 +234,7 @@ summary:hover {
   cursor: default;
 }
 .go select,
+#series select,
 #caption-style select {
   grid-column: 1 / -1;
   width: 100%;
@@ -444,4 +482,38 @@ dialog details {
     padding: 0 4px;
     font-size: 14px;
   }
+}
+
+/* Every part of a series, while they are being made. */
+#series-say {
+  min-height: 48px; /* two lines, so that the list stays where it is */
+  margin: 12px 0;
+}
+#series-files {
+  max-height: 40vh;
+  margin: 0 0 16px;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+#series-files li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+#series-files li::before {
+  content: none;
+}
+#series-files .state {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+#series-dialog .hint {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 14px;
 }

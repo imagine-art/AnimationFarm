@@ -1,7 +1,7 @@
 // Cuts a script into lines. Each line becomes one scene.
 const LONGEST = 240; // letters in one scene. More would leave the same picture up for too long
-const MOST_LINES = 40;
-const MOST_LETTERS = 4000;
+export const MOST_LINES = 40;
+export const MOST_LETTERS = 4000;
 const set = (words) => new Set(words.split(' '));
 // Links and film drafts made before the new cuts refer to scenes by position.
 const OLD_TITLES = set('mr mrs ms dr prof st mt gen sen rep vs fig approx e.g i.e');
@@ -36,10 +36,12 @@ export function isIdea({ words }) {
   );
 }
 
+// The same lines, in one list for each paragraph.
+export const blocksOf = (script, legacy = false) =>
+  paragraphs(script, legacy).map((text) => sentences(text, legacy).flatMap(shorten));
+
 export function linesOf(script, legacy = false) {
-  const lines = paragraphs(script, legacy)
-    .flatMap((text) => sentences(text, legacy))
-    .flatMap(shorten);
+  const lines = blocksOf(script, legacy).flat();
   return lines.length ? lines : [script.trim() || 'Hello'];
 }
 

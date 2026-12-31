@@ -2,6 +2,7 @@
 const WORDS = {
   VOICE_SLOW: 'This is taking a while on your device. You can save without the voice.',
   VOICE_FAILED: 'The voice did not load. Your reel still works with music.',
+  SERIES_VOICE: 'The voice did not load. Check your connection and try again, or choose No voice.',
   VOICEBOX_CLOSED: 'Voicebox is not open. Open it and try again, or pick another voice.',
   NOT_ENGLISH:
     'The free voice speaks English only. You can add your own audio, or choose No voice under Voice and music.',
