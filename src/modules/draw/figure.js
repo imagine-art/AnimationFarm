@@ -152,7 +152,7 @@ export function drawnFace(ctx, { head, r }, { emotion, talk, side, blink }, ink)
       ctx.fill();
     }
     if (emotion !== 'angry' && emotion !== 'sad') continue;
-    const slope = (emotion === 'angry' ? s : -s) * r * 0.09; // the inner end is low when angry, high when sad
+    const slope = (emotion === 'angry' ? -s : s) * r * 0.09; // the inner end is low when angry, high when sad
     ctx.beginPath();
     ctx.moveTo(eye - r * 0.16, eyes - r * 0.28 - slope);
     ctx.lineTo(eye + r * 0.16, eyes - r * 0.28 + slope);
