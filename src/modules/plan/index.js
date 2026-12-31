@@ -2,6 +2,7 @@
 // planScenes      In: { script, vocabulary: { coffee: ['drink', ...] } }, or { lines, vocabulary } when it is already cut
 //                 Out: { version, title, scenes: [{ line, setting, actors, props }] }   no timing yet
 // linesOf, fitLines        a script to lines, and lines to at most 40
+// partsOf         In: { script, seconds, secondsOf(line) }   Out: [{ text, seconds }]   a long script as a series of reels
 // putPicture, carryPictures   changing a picture, and keeping it when other words change
 // checkBoard               makes sure that a storyboard from outside is safe to draw
 import { choosePictures } from './choose.js';
@@ -9,6 +10,7 @@ import { fitLines, linesOf } from './lines.js';
 import { arrange, sideFor } from './pictures-in-scene.js';
 export { checkBoard, LIMITS } from './check.js';
 export { fitLines, linesOf };
+export { partsOf } from './series.js';
 export { carryPictures, cuePictures, putPicture } from './pictures-in-scene.js';
 
 const POS = /\b(win|won|great|best|love|happy|finally|success|easy|better|works|free|grow|smart)\b/i,

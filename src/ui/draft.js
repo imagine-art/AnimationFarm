@@ -7,11 +7,11 @@ export async function startDraft({ box, music, voice, captions, resume }) {
   const guest = () => document.body.classList.contains('guest') || location.hash.startsWith('#r=');
   const work = resume && (await reel.draft());
   // Firefox may have already filled the same words before IndexedDB opens. Restore their settings too.
-  if (work && !guest() && (!box.script || box.script === work.script)) {
+  if (work && !guest() && (!box.whole || box.whole === work.script)) {
     box.board = reel.draftBoard(work);
-    box.setScript(work.script, work.recording);
-    if (work.asIs) box.asIs = true;
     if (work.look) box.pick(work.look, work.from);
+    box.setScript(work.script, work.recording, work.series);
+    if (work.asIs) box.asIs = true;
     music.restore(work.mood);
     if (work.captions !== undefined) captions.restore(work.captions);
     $('#endline').checked = work.endLine;
@@ -42,9 +42,9 @@ export async function startDraft({ box, music, voice, captions, resume }) {
       return;
     }
     hadScript = true;
-    const board = box.board;
+    const { board, series } = box;
     reel.keepDraft({
-      script: box.script,
+      script: box.whole,
       look: box.look,
       mood: music.mood,
       voice: voice.picked,
@@ -53,8 +53,9 @@ export async function startDraft({ box, music, voice, captions, resume }) {
       captions: captions.picked,
       endLine: $('#endline').checked,
       recording: box.filming ? (box.clips?.map(({ audio }) => audio.duration) ?? box.recording) : undefined,
-      pictures: reel.hasUploads(board),
-      swaps: reel.swapsOf(box.script, board),
+      pictures: series ? box.parts.some((_, i) => reel.hasUploads(box.boardOf(i))) : reel.hasUploads(board),
+      series,
+      swaps: series ? [] : reel.swapsOf(box.script, board),
       cuts: board.legacyScript === box.script ? undefined : 2,
     });
   }

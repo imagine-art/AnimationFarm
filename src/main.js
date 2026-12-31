@@ -10,6 +10,7 @@ import { allowCores, watchForTouch } from './ui/cores.js';
 import { startDesktop } from './ui/desktop.js';
 import { $, show } from './ui/page.js';
 import { startResult } from './ui/result.js';
+import { startSeriesFiles } from './ui/series-files.js';
 import { startShell } from './ui/shell.js';
 import { startSource } from './ui/source.js';
 import { startVoice } from './ui/voice.js';
@@ -26,6 +27,7 @@ let ask; // starts last, because it asks all the others
 const box = startBox({
   onMake: create,
   onChange: () => (voice.explain(), ask?.refresh()),
+  onPart: (number) => voice.endPart(number),
   audio: () => voice.chosen?.audio,
 });
 const music = startMusic({ look: () => box.look ?? LOOKS[0].id });
@@ -50,7 +52,7 @@ const openDesktop = startDesktop({ box, source, music, voice, captions });
 
 // Create video. The style says what has to happen. The person is asked only for what nobody else can give: the words, an
 // account when a style can't do without one, and a yes before anything costs money.
-async function create() {
+async function create(make = (writes) => result.make({ write: writes })) {
   const mine = ++creation;
   music.stop();
   voice.stopSample();
@@ -60,8 +62,27 @@ async function create() {
   if (plan.engineOf('clip') && !video.ready) return video.open();
   const writes = plan.engineOf('write');
   if (writes && !writer.canUse(writes)) return writer.open();
-  result.make({ write: writes });
+  make(writes);
 }
+
+// The other parts of a long script. The person's own audio belongs to one part, so the next one starts at the board.
+const saveAll = startSeriesFiles({
+  box,
+  settings: () => ({
+    look: box.look,
+    voice: voice.chosen,
+    ...music.chosen,
+    endLine: $('#endline').checked,
+    captions: captions.chosen,
+  }),
+});
+$('#series-all').addEventListener('click', () => (box.refresh(), create(saveAll)));
+$('#next-part').addEventListener('click', () => {
+  const own = voice.chosen?.audio;
+  if (own) $('#again').click();
+  box.nextPart();
+  if (!own) create();
+});
 
 // Somebody wrote the words on the homepage. The address is cleared, so that loading the page again doesn't undo later
 // changes.

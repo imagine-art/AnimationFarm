@@ -276,6 +276,23 @@ test('a script that grew past 60 seconds is refused before anything is spent', a
   expect(sent).toEqual([]);
 });
 
+test('a long script can be filmed one part at a time, and only that part is paid for', async ({ page }) => {
+  const sent = await pretend(page);
+  const line = (i) => `Fact number ${i} about cats is that they sleep in the sun all day.`;
+  await open(page);
+  await studio(page).getByRole('button', { name: 'Close' }).click();
+  await idea(page).fill(Array.from({ length: 24 }, (_, i) => line(i + 1)).join(' '));
+  await page.getByLabel('Make a series of shorter reels').check();
+  await expect(page.locator('#series-part option').first()).toContainText('Part 1 of 3');
+  await expect(page.locator('#series-all')).toBeHidden(); // every part has a price of its own
+  await shoot(page);
+  await expect(page.locator('#save')).toBeVisible();
+  const asked = JSON.stringify(sent.map(({ body }) => body));
+  expect(asked).toContain('Fact number 1 about');
+  expect(asked).not.toContain('Fact number 24 about');
+  await expect(page.locator('#next-part')).toHaveText('Make part 2 of 3');
+});
+
 test('Try again requotes the unfinished work and waits for another yes', async ({ page }) => {
   const sent = await pretend(page, { answer: () => 422 });
   await open(page);

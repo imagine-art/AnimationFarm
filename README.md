@@ -152,6 +152,8 @@ To show your own photo or logo, make the video, open **Edit**, press **Change** 
 
 Reels run up to three minutes at 1080 × 1920 and 30 frames per second. The editor tries MP4 first, then WebM. If you can't save either format, try desktop Chrome. We verified MP4 export in Chrome on Linux.
 
+A longer script can become a series. When it takes more than a minute and a half, the switch **Make a series of shorter reels** appears under it. Choose the longest a part may be: 1, 1½ or 3 minutes. The editor makes as few parts as it can, keeps them about the same length, and cuts between sentences, at the end of a paragraph when there is one nearby. **Create video** makes the part in the menu, and **Make part 2 of 3** goes on from there. **Make and save all 3 parts** makes one after the other, so keep the tab open. Each part says "Part 1 of 3" at the top unless you turn that off. Your own audio reads one part, so add new audio for the next one.
+
 For your own track, choose **Use my own music** under **Music** and select an MP3, WAV or M4A up to 50 MB and 10 minutes long. A short track repeats until the video ends, and a long one stops with it. The end fades out. The editor sets the volume, so the track stays quiet under a voice. The track is gone when you load the page again. Only use music you have the right to use.
 
 Toy and Clay need WebGL 2. Try Paper if your device struggles with 3D. See [the speed tests](docs/speed.md) for timings on a laptop.

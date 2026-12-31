@@ -451,6 +451,23 @@ export function drawEndLine(ctx, S, captions) {
   ctx.restore();
 }
 
+// "Part 2 of 3", over the captions of a reel that belongs to a series.
+export function drawPart(ctx, S, { number, of }) {
+  const st = STYLES[S];
+  ctx.save();
+  ctx.font = fontOf(st, S === 'pixel' ? 40 : 52); // the pixel font is wide
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 14;
+  ctx.strokeStyle = st.drawn ? st.bg : st.ink;
+  ctx.fillStyle = st.capHot;
+  const text = `Part ${number} of ${of}`;
+  ctx.strokeText(text, 540, 236);
+  ctx.fillText(text, 540, 236);
+  ctx.restore();
+}
+
 // ---------- one frame ----------
 const page = () => Object.assign(document.createElement('canvas'), { width: W, height: H });
 const lastFrame = { key: null, board: null };

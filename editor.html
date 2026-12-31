@@ -59,6 +59,31 @@
                     <span id="count"></span>
                     <button class="link" id="clear" type="button" hidden>Clear</button>
                   </div>
+                  <div id="series" hidden>
+                    <label class="tick" for="series-on"
+                      ><span>Make a series of shorter reels</span><input id="series-on" type="checkbox" role="switch"
+                    /></label>
+                    <p id="series-note" class="hint" role="status"></p>
+                    <div id="series-choices" hidden>
+                      <div>
+                        <label for="series-length">Length of each</label
+                        ><select id="series-length">
+                          <option value="60">Up to 1 minute</option>
+                          <option value="90">Up to 1½ minutes</option>
+                          <option value="170">Up to 3 minutes</option>
+                        </select>
+                      </div>
+                      <div id="series-parts">
+                        <label for="series-part">Part to make</label
+                        ><select id="series-part"></select>
+                        <label class="tick" for="series-shown"
+                          ><span>Show the part number in the video</span
+                          ><input id="series-shown" type="checkbox" role="switch" checked
+                        /></label>
+                        <button class="mid quiet" id="series-all" type="button"></button>
+                      </div>
+                    </div>
+                  </div>
                   <p id="draft-note" class="hint" role="status" hidden></p>
                   <p id="need" role="alert" hidden></p>
                   <div id="where-title" class="lab">Where should we make it?</div>
@@ -139,6 +164,7 @@
                     ><span>Show "Made free with AnimationFarm" at the end</span
                     ><input id="endline" type="checkbox" role="switch" checked
                   /></label>
+                  <button class="big soft" id="next-part" type="button" hidden></button>
                   <button class="big soft" id="link" type="button">Copy a link to this reel</button>
                 </div>
                 <button class="big soft" id="again" type="button">Change the words</button>
@@ -264,6 +290,14 @@
         <button class="mid quiet" id="listen-take" type="button" hidden>Listen</button>
         <button class="mid" id="keep-take" type="button" hidden>Use recording</button>
       </div>
+    </dialog>
+    <dialog id="series-dialog" aria-labelledby="series-title">
+      <button class="close" type="button">Close</button>
+      <h2 id="series-title">Your series</h2>
+      <p id="series-say" role="status"></p>
+      <ul id="series-files"></ul>
+      <button class="mid" id="series-again" type="button" hidden>Try again</button>
+      <p class="hint">Your browser may ask if this page can save several files. Closing this window stops the rest.</p>
     </dialog>
     <dialog id="studio" aria-labelledby="studiotitle">
       <button class="close" type="button">Close</button>
