@@ -3,7 +3,7 @@ const escapeText = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;
 const stamp = (seconds) => new Date(Math.round(seconds * 1000)).toISOString().slice(14, 23);
 
 // Pick a settled moment, allowing time for pictures that enter on a spoken word.
-function moment(scene, end) {
+export function moment(scene, end) {
   const length = end - scene.start;
   const entrance = Math.max(0, ...scene.props.map((p) => p.start ?? 0));
   return scene.start + Math.min(length * 0.98, Math.max(length * 0.75, entrance + 0.35));

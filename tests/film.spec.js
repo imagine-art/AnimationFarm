@@ -276,6 +276,31 @@ test('a script that grew past 60 seconds is refused before anything is spent', a
   expect(sent).toEqual([]);
 });
 
+test('an AI video can be saved as picture slides, without new orders', async ({ page }) => {
+  const sent = await pretend(page);
+  await open(page);
+  await shoot(page);
+  await expect(page.locator('#save')).toBeVisible();
+  const paid = sent.length;
+  await page.locator('#steps [data-step="export"]').press('Enter');
+  await page.locator('#slides').click();
+  await expect(page.locator('#slides-say')).toHaveText('2 slides, ready to save.');
+  // The picture comes from the clip, so it is not one flat colour under the words.
+  const colours = await page
+    .locator('#slides-list img')
+    .first()
+    .evaluate(async (img) => {
+      await img.decode();
+      const canvas = Object.assign(document.createElement('canvas'), { width: 27, height: 34 });
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, 27, 34);
+      const { data } = ctx.getImageData(0, 17, 27, 17);
+      return new Set(Array.from({ length: data.length / 4 }, (_, i) => data.slice(i * 4, i * 4 + 3).join())).size;
+    });
+  expect(colours).toBeGreaterThan(3);
+  expect(sent).toHaveLength(paid);
+});
+
 test('Try again requotes the unfinished work and waits for another yes', async ({ page }) => {
   const sent = await pretend(page, { answer: () => 422 });
   await open(page);

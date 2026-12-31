@@ -91,6 +91,13 @@ export function openDialog(dialog, canDismiss = () => true) {
   dialog.showModal();
 }
 
+// Saves a file to the downloads.
+export function download(file) {
+  const url = URL.createObjectURL(file);
+  element('a', { href: url, download: file.name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
 // Copies text, also in browsers that refuse the usual way. Answers whether it worked.
 export async function copy(text) {
   try {

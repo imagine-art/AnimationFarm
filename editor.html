@@ -226,6 +226,7 @@
           <h3>Download separately</h3>
           <div id="downloads">
             <button id="cover" type="button" disabled>Cover image <span>PNG</span></button>
+            <button id="slides" type="button">Picture slides <span>ZIP or PDF</span></button>
             <button id="storyboard" type="button">Storyboard <span>HTML</span></button>
             <button id="subtitles" type="button">Captions <span>SRT</span></button>
             <button id="script-txt" type="button">Script <span>TXT</span></button>
@@ -263,6 +264,30 @@
         <button class="mid" id="end-take" type="button" hidden>Stop recording</button>
         <button class="mid quiet" id="listen-take" type="button" hidden>Listen</button>
         <button class="mid" id="keep-take" type="button" hidden>Use recording</button>
+      </div>
+    </dialog>
+    <dialog id="slides-dialog" aria-labelledby="slides-title">
+      <button class="close" type="button">Close</button>
+      <h2 id="slides-title">Save as picture slides</h2>
+      <p class="about">One picture for each scene, for a post that people swipe through.</p>
+      <div id="slides-choices">
+        <div id="slides-shape" class="switch" role="radiogroup" aria-label="Shape">
+          <label><input type="radio" name="slides-shape" value="post" checked /><span>Post, 4:5</span></label>
+          <label><input type="radio" name="slides-shape" value="full" /><span>Full screen, 9:16</span></label>
+        </div>
+        <label class="tick" for="slides-words"
+          ><span>Write the words on the slides</span><input id="slides-words" type="checkbox" role="switch" checked
+        /></label>
+        <label class="tick" for="slides-numbers"
+          ><span>Number the slides</span><input id="slides-numbers" type="checkbox" role="switch" checked
+        /></label>
+      </div>
+      <ul id="slides-list"></ul>
+      <p id="slides-say" role="status"></p>
+      <div class="choices">
+        <button class="mid" id="slides-share" type="button" hidden>Share the pictures</button>
+        <button class="mid" id="slides-zip" type="button">Save pictures</button>
+        <button class="mid quiet" id="slides-pdf" type="button">Save as PDF</button>
       </div>
     </dialog>
     <dialog id="studio" aria-labelledby="studiotitle">

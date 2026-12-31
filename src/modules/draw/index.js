@@ -13,6 +13,7 @@ import { pixelBg, quantize } from './pixel.js';
 import { captions as drawCaptions, fontOf } from './captions.js';
 export { CAPTION_PRESETS, captionChanges, captionStyle } from './caption-style.js';
 import { sceneAt } from './scene-at.js';
+import { slideWords } from './slide-words.js';
 import { sketchBg, sketchProp } from './sketch.js';
 import { mouthAt } from './speaking.js';
 import { drawSticker } from './sticker.js';
@@ -428,11 +429,12 @@ export function drawOver(ctx, board, picture, t, { captions = true } = {}) {
   drawCaptions(ctx, 'film', STYLES.film, scene.words, t - scene.start, choiceOf(captions));
 }
 
+export const CREDIT = 'Made free with AnimationFarm';
 // One quiet line under the picture. The conductor draws it over the last moments of a reel, in any look.
 // Captions at the bottom need that place, so then it goes to the top.
 export function drawEndLine(ctx, S, captions) {
   const st = STYLES[S];
-  const text = 'Made free with AnimationFarm';
+  const text = CREDIT;
   const font = (size) => fontOf(st, size);
   const low = S === 'chalk' ? 1590 : 1500; // the floor of the chalkboard would run through it higher up
   const y = captions?.position === 'bottom' ? 380 : low;
@@ -450,6 +452,9 @@ export function drawEndLine(ctx, S, captions) {
   ctx.fillText(text, 540, y);
   ctx.restore();
 }
+
+// The words of a picture slide. See slide-words.js
+export const drawSlideWords = (ctx, S, words) => slideWords(ctx, S, STYLES[S], { ...words, credit: CREDIT });
 
 // ---------- one frame ----------
 const page = () => Object.assign(document.createElement('canvas'), { width: W, height: H });
