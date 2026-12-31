@@ -6,7 +6,7 @@ import { prepare as preparePaper, paperBg, paperProp, paperActor } from './paper
 import { cartoonBg, cartoonActor } from './cartoon.js';
 import { chalkActor, chalkLayer, chalkPlace, toBoard, wipeFor, COLOURS as CHALKS } from './chalk.js';
 import { back, clamp, easeOut, hash } from './maths.js';
-import { ageOf, frameOf, sideOf, spotsOf } from './spots.js';
+import { ageOf, beforeOf, frameOf, sideOf, spotsOf } from './spots.js';
 import { lerp, trace } from './pen.js';
 import { figure } from './figure.js';
 import { pixelBg, quantize } from './pixel.js';
@@ -274,7 +274,7 @@ let lowC, lowX;
 function picture(ctx, board, S, tRaw, i, small) {
   const st = STYLES[S],
     sc = board.scenes[i],
-    prev = board.scenes[i - 1];
+    prev = beforeOf(board, i);
   const t = Math.floor(tRaw * st.step + 1e-6) / st.step,
     local = Math.max(0, t - sc.start),
     boil = st.boil ? Math.floor(tRaw * st.boil) % 5 : 0;
@@ -345,6 +345,7 @@ function picture(ctx, board, S, tRaw, i, small) {
       const hop = a.pose === 'celebrate' ? Math.abs(Math.sin(t * 5)) * 46 : 0;
       paperActor(c, moving ? { ...a, pose: 'walk' } : a, {
         title: board.title,
+        speaker: sc.speaker,
         x,
         ground: GROUND,
         t,
@@ -355,7 +356,7 @@ function picture(ctx, board, S, tRaw, i, small) {
         side,
       });
     } else if (S === 'cartoon') {
-      cartoonActor(c, a, { from, to, ground: GROUND, t, local, was, talk });
+      cartoonActor(c, a, { from, to, ground: GROUND, t, local, was, talk, speaker: sc.speaker });
     } else {
       const actor = {
         x,
@@ -369,6 +370,7 @@ function picture(ctx, board, S, tRaw, i, small) {
         talk,
         t,
         boil,
+        speaker: sc.speaker,
       };
       if (S === 'chalk') chalkActor(c, actor);
       else figure(c, S, st, actor);
@@ -406,7 +408,7 @@ export async function prepare(board, looks = []) {
   if (solid.length) {
     try {
       const code = await import('./world3d.js');
-      await Promise.all(solid.map((S) => code.load(S, board.title)));
+      await Promise.all(solid.map((S) => code.load(S, board.title, board.speakers?.length)));
       world = code;
     } catch (cause) {
       await preparePaper(board); // the fallback when 3D does not load

@@ -60,10 +60,11 @@ export async function storyboard({ board, width, height, drawFrame, signal, onPr
     preview.drawImage(frame, 0, 0, thumb.width, thumb.height);
     const picture = thumb.toDataURL('image/jpeg', 0.88);
     if (picture === 'data:,') throw new Error('Could not make a picture for the storyboard.');
+    const who = board.speakers ? `<b>${escapeText(board.speakers[scene.speaker])}:</b> ` : '';
     rows.push(`<article>
     <img src="${picture}" alt="Scene ${i + 1}" width="${thumb.width}" height="${thumb.height}">
     <section><h2>Scene ${i + 1} · ${stamp(scene.start)} – ${stamp(end)}</h2>
-    <p dir="auto">${escapeText(scene.line)}</p></section>
+    <p dir="auto">${who}${escapeText(scene.line)}</p></section>
   </article>`);
     onProgress((i + 1) / scenes.length);
     // Give the editor time to paint and handle a change of reel between pictures.

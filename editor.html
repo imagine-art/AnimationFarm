@@ -59,6 +59,23 @@
                     <span id="count"></span>
                     <button class="link" id="clear" type="button" hidden>Clear</button>
                   </div>
+                  <div id="talk" role="group" aria-label="Conversation" hidden>
+                    <label class="tick" for="talking">
+                      <span>Let <span id="talk-names"></span> talk to each other</span>
+                      <input id="talking" type="checkbox" role="switch" aria-describedby="talk-note" />
+                    </label>
+                    <p id="talk-note"></p>
+                    <div id="cast" hidden>
+                      <div>
+                        <label for="speaker-0"><span class="offscreen">Voice of </span><bdi></bdi></label>
+                        <select id="speaker-0"></select>
+                      </div>
+                      <div>
+                        <label for="speaker-1"><span class="offscreen">Voice of </span><bdi></bdi></label>
+                        <select id="speaker-1"></select>
+                      </div>
+                    </div>
+                  </div>
                   <p id="draft-note" class="hint" role="status" hidden></p>
                   <p id="need" role="alert" hidden></p>
                   <div id="where-title" class="lab">Where should we make it?</div>

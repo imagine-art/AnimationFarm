@@ -24,13 +24,18 @@ test.beforeEach(async ({ page }) => {
     await Promise.all(
       ['90px "Patrick Hand"', '800 90px Gabarito', '70px Silkscreen'].map((f) => document.fonts.load(f)),
     );
-    await prepare(board, looks);
+    // The second person needs art too.
+    await prepare(
+      { ...board, speakers: ['Anna', 'Ben'], scenes: board.scenes.flatMap((s) => [s, { ...s, speaker: 1 }]) },
+      looks,
+    );
     const ctx = new OffscreenCanvas(1080, 1920).getContext('2d', { willReadFrequently: true });
     window.frame = (look, i = 0, scene = board.scenes[i]) => {
       const scenes = board.scenes.with(i, scene);
       drawFrame(ctx, { ...board, scenes }, look, scene.start + scene.dur * 0.74);
       return ctx;
     };
+    window.drawSmall = (ctx, reel, look, t) => drawFrame(ctx, reel, look, t, { small: true });
     window.board = board;
     window.scene = board.scenes[0];
   }, LOOKS);
@@ -78,6 +83,30 @@ test('redrawing the same moment after another scene gives the very same pixels i
   }
 });
 
+test('the two people in a conversation look different in every look, and nobody walks over from the place of the other', async ({
+  page,
+}) => {
+  for (const look of LOOKS) {
+    const [people, arrival] = await page.evaluate((look) => {
+      const pixels = (ctx) => new Uint32Array(ctx.getImageData(0, 600, 1080, 900).data.buffer);
+      const differs = (a, b) => a.some((p, i) => p !== b[i]);
+      const says = (speaker) => pixels(frame(look, 1, { ...board.scenes[1], speaker }));
+      // the start of a scene, after somebody else stood on the other side, and after the same person already stood here
+      const arrives = (speaker, at) => {
+        const scenes = board.scenes.slice(0, 2).map((s) => ({ ...s, props: [], speaker: 1 }));
+        scenes[0] = { ...scenes[0], speaker, actors: [{ ...scenes[0].actors[0], pose: 'stand', at }] };
+        scenes[1] = { ...scenes[1], actors: [{ ...scenes[1].actors[0], at: 'right' }] };
+        const ctx = new OffscreenCanvas(1080, 1920).getContext('2d', { willReadFrequently: true });
+        drawSmall(ctx, { ...board, scenes }, look, scenes[1].start + 0.2);
+        return pixels(ctx);
+      };
+      return [differs(says(0), says(1)), differs(arrives(0, 'left'), arrives(1, 'right'))];
+    }, look);
+    expect.soft(people, look + ' has two people').toBe(true);
+    expect.soft(arrival, look + ' starts in its own place').toBe(false);
+  }
+});
+
 test('all looks follow the voice and wait for the word before showing its picture', async ({ page }) => {
   for (const look of LOOKS) {
     const [mouth, before, after] = await page.evaluate((look) => {
@@ -96,16 +125,19 @@ test('all looks follow the voice and wait for the word before showing its pictur
   }
 });
 
+// conversation.png has the second person of a conversation, in one frame of each flat look.
 test('five frames of each flat look match the saved drawings', async ({ page }) => {
-  for (const look of FLAT) {
+  for (const look of [...FLAT, 'conversation']) {
     const file = new URL('./frames/' + look + '.png', import.meta.url);
     const renew = process.env.RENEW_FRAMES === '1';
     const result = await page.evaluate(
-      async ({ look, expected }) => {
+      async ({ look, expected, FLAT }) => {
+        const shot = (i) =>
+          look === 'conversation' ? frame(FLAT[i], i, { ...board.scenes[i], speaker: 1 }) : frame(look, i);
         const strip = Object.assign(document.createElement('canvas'), { width: 900, height: 320 });
         const ctx = strip.getContext('2d', { willReadFrequently: true });
         ctx.imageSmoothingQuality = 'high';
-        for (let i = 0; i < 5; i++) ctx.drawImage(frame(look, i).canvas, 180 * i, 0, 180, 320);
+        for (let i = 0; i < 5; i++) ctx.drawImage(shot(i).canvas, 180 * i, 0, 180, 320);
         if (!expected) return strip.toDataURL().split(',')[1];
         const image = new Image();
         image.src = 'data:image/png;base64,' + expected;
@@ -122,7 +154,7 @@ test('five frames of each flat look match the saved drawings', async ({ page }) 
         }
         return changed.map((n) => n / (180 * 320));
       },
-      { look, expected: renew ? null : fs.readFileSync(file, 'base64') },
+      { look, FLAT, expected: renew ? null : fs.readFileSync(file, 'base64') },
     );
     if (renew) {
       fs.mkdirSync(new URL('./frames/', import.meta.url), { recursive: true });

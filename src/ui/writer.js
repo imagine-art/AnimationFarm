@@ -67,7 +67,7 @@ export function startWriter({ box, voice, music, onReady }) {
     try {
       const address = await reel.connect({ back: location.origin + location.pathname });
       const { board, look, from, script } = box;
-      pack({ script, board, look, from, voice: voice.picked, mood: music.mood });
+      pack({ script, board, look, from, voice: voice.picked, partner: voice.partner, mood: music.mood });
       location.assign(address);
     } catch (error) {
       open(wordsFor(error, 'AI_BUSY'));
@@ -137,7 +137,7 @@ export function startWriter({ box, voice, music, onReady }) {
     box.board = board; // first, so that swapped pictures stay
     if (work.look) box.pick(work.look, work.from);
     box.setScript(work.script);
-    voice.restore(work.voice);
+    voice.restore(work.voice, work.partner);
     music.restore(work.mood);
   }
   async function finish({ url }) {

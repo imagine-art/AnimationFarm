@@ -1,47 +1,48 @@
 // The Cartoon character: a girl who writes. A pencil holds her hair up, and her hoodie is too big.
-// In:  a canvas, a pose from cartoon-poses.js, the face, and where her feet are
+// In:  a canvas, a pose from cartoon-poses.js, the face, and where her feet are. speaker 1 is her friend
 // Out: pixels. She is 630 points high and faces right. The same input always gives the same picture.
 import { drawFace } from './cartoon-face.js';
 import { drawHead } from './cartoon-head.js';
-import { COLOURS, INK, both, line } from './cartoon-ink.js';
+import { INK, both, coloursOf, line } from './cartoon-ink.js';
 
-const { ink, hair, skin, hoodie, hoodieDark, yellow, white } = COLOURS;
 const HIP = -150;
 const NECK = -304;
 const SHOULDER = [60, -280];
 const D = Math.PI / 180;
 
-export function drawCharacter(ctx, { x, ground, dir, pose, emotion, t, talk }) {
+export function drawCharacter(ctx, { x, ground, dir, pose, emotion, t, talk, speaker }) {
+  const colours = coloursOf(speaker);
   const { hop, low, lean, head, arms, hands, over, feet, shoulders, turn } = pose;
   ctx.save();
   ctx.translate(x, ground);
   ctx.scale(dir, 1);
   ctx.lineCap = ctx.lineJoin = 'round';
-  shadow(ctx, hop);
+  shadow(ctx, colours, hop);
   ctx.translate(0, -hop);
-  for (const i of [0, 1]) leg(ctx, 36 * (i ? 1 : -1) * (1 - turn), low, feet[i]);
+  for (const i of [0, 1]) leg(ctx, colours, 36 * (i ? 1 : -1) * (1 - turn), low, feet[i]);
   ctx.translate(0, HIP + low);
   ctx.rotate(lean * D);
   ctx.translate(0, -HIP);
   const armsAt = (layer) => {
     for (const i of [0, 1])
-      if (over[i] === layer) arm(ctx, i, arms[i], hands[i], [SHOULDER[0] * (1 - turn), SHOULDER[1] - shoulders], layer);
+      if (over[i] === layer)
+        arm(ctx, colours, i, arms[i], hands[i], [SHOULDER[0] * (1 - turn), SHOULDER[1] - shoulders], layer);
   };
   armsAt(0);
-  body(ctx, shoulders, t);
+  body(ctx, colours, shoulders, t);
   armsAt(1);
-  collar(ctx, shoulders);
+  collar(ctx, colours, shoulders);
   ctx.save();
   ctx.translate(head[0], -318 + head[1] - talk * 3);
   ctx.rotate(head[2] * D);
-  drawHead(ctx, t, emotion, hop);
-  drawFace(ctx, { emotion, t, talk, gaze: pose.gaze, lids: pose.lids });
+  drawHead(ctx, colours, t, emotion, hop);
+  drawFace(ctx, colours, { emotion, t, talk, gaze: pose.gaze, lids: pose.lids });
   ctx.restore();
   armsAt(2);
   ctx.restore();
 }
 
-function shadow(ctx, hop) {
+function shadow(ctx, { ink }, hop) {
   ctx.globalAlpha = 0.22;
   ctx.fillStyle = ink;
   ctx.beginPath();
@@ -50,7 +51,7 @@ function shadow(ctx, hop) {
   ctx.globalAlpha = 1;
 }
 
-function leg(ctx, x, low, [fx, up, tilt]) {
+function leg(ctx, { ink, hair, yellow, white }, x, low, [fx, up, tilt]) {
   // the shoe tilts around its toes, and the ankle goes with it
   const toes = fx + 40;
   const [sin, cos] = [Math.sin(tilt * D), Math.cos(tilt * D)];
@@ -83,7 +84,7 @@ function leg(ctx, x, low, [fx, up, tilt]) {
   ctx.restore();
 }
 
-function body(ctx, shoulders, t) {
+function body(ctx, { ink, hoodie, hoodieDark }, shoulders, t) {
   const y = NECK - shoulders * 0.5;
   // the hood, lying behind the neck
   ctx.beginPath();
@@ -123,7 +124,7 @@ function body(ctx, shoulders, t) {
 }
 
 // The shadow of the head and the two strings of the hood.
-function collar(ctx, shoulders) {
+function collar(ctx, { hoodieDark, white }, shoulders) {
   const y = NECK - shoulders * 0.5;
   ctx.fillStyle = hoodieDark;
   ctx.beginPath();
@@ -140,14 +141,15 @@ function collar(ctx, shoulders) {
   }
 }
 
-function arm(ctx, i, [ex, ey, hx, hy], hand, [sx, sy], layer) {
+function arm(ctx, colours, i, [ex, ey, hx, hy], hand, [sx, sy], layer) {
+  const { ink, hoodie, hoodieDark } = colours;
   const s = i ? 1 : -1;
   const from = [s * sx, sy];
   // the curve goes nearly through the elbow
   const c = [ex * 1.5 - (from[0] + hx) * 0.25, ey * 1.5 - (from[1] + hy) * 0.25];
   const angle = Math.atan2(hy - c[1], hx - c[0]);
   const back = (n) => [hx - Math.cos(angle) * n, hy - Math.sin(angle) * n];
-  handShape(ctx, hx, hy, angle, hand, s);
+  handShape(ctx, colours, hx, hy, angle, hand, s);
   const sleeve = () => {
     ctx.beginPath();
     ctx.moveTo(...from);
@@ -206,7 +208,7 @@ const HANDS = {
     [-140, 26, 15],
   ],
 };
-function handShape(ctx, x, y, angle, kind, s) {
+function handShape(ctx, { ink, skin }, x, y, angle, kind, s) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);

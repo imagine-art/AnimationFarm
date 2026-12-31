@@ -166,7 +166,7 @@ export const prepare = (board) =>
     board.scenes.flatMap((s) => [
       bg(s.setting),
       ...(DECOR[s.setting] ?? DECOR.outside).map(([piece]) => ART[piece] && art('bg-' + piece, piece)),
-      ...s.actors.map((a) => doll(heroOf('paper', board.title), a.emotion)),
+      ...s.actors.map((a) => doll(heroOf('paper', board.title, s.speaker), a.emotion)),
       ...s.props
         .filter(({ icon }) => ART[pieceOf(icon)] || ours(pieceOf(icon)))
         .map(({ icon }) => art(icon)?.catch(() => {})), // a drawing that did not arrive is shown as a sticker
@@ -214,8 +214,8 @@ const mixPose = (a, b, k) => {
   for (const n of new Set([...Object.keys(a), ...Object.keys(b)])) o[n] = (a[n] || 0) + ((b[n] || 0) - (a[n] || 0)) * k;
   return o;
 };
-export function paperActor(ctx, a, { title, x, ground, t, from, k, hop, talk, side }) {
-  const d = cache.get(heroOf('paper', title) + a.emotion);
+export function paperActor(ctx, a, { title, speaker, x, ground, t, from, k, hop, talk, side }) {
+  const d = cache.get(heroOf('paper', title, speaker) + a.emotion);
   if (!d) return;
   const pose = mixPose({ ...REST, ...POSE[from] }, POSE[a.pose] ?? {}, k),
     S = 700 / (d.h - 10),

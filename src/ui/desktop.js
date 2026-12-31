@@ -71,6 +71,7 @@ export function startDesktop({ box, source, music, voice, captions }) {
     target.hash = await reel.startLink({
       script,
       look,
+      talk: Boolean(box.board.speakers),
       mood: music.mood,
       captions: captions.picked,
       endLine: $('#endline').checked,

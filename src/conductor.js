@@ -19,7 +19,9 @@ import {
   vocabulary,
 } from './modules/pictures/index.js';
 import { carryPictures, checkBoard, cuePictures, LIMITS, planScenes, putPicture } from './modules/plan/index.js';
-import { fitLines, isIdea, linesOf } from './modules/plan/lines.js';
+import { conversationOf, fitTurns, linesOf } from './modules/plan/index.js';
+import { isIdea } from './modules/plan/lines.js';
+export { saidIn, speakersOf } from './modules/plan/index.js';
 import { route } from './modules/route/index.js';
 import { storyboard } from './modules/save/storyboard.js';
 import { fromLink, toLink } from './modules/share/index.js';
@@ -64,26 +66,31 @@ function withTiming(board, timing) {
 const timedScene = (scene) => ({ ...scene, props: cuePictures(scene) });
 
 // Keep pictures on unchanged lines. With a recording, the audio sets the length and no line is left out.
-export function makeBoard(script, before, audio, recording) {
-  const legacy = before?.legacyScript === script;
-  const all = linesOf(script, legacy);
+// talk: two people in the script talk to each other. dropped: how many lines of a conversation are too many.
+export function makeBoard(script, before, audio, recording, talk) {
+  const legacy = !talk && before?.legacyScript === script;
+  const cut = (talk && conversationOf(script)) || { lines: linesOf(script, legacy) };
+  const all = cut.lines;
   const { duration: seconds, scenes } = timeLines({ lines: all });
   const { keep } = audio || recording ? { keep: all.length } : trimToLimit({ scenes, seconds: LIMITS.seconds });
-  const plan = planScenes({ lines: fitLines(all.slice(0, keep)), vocabulary });
+  const { dropped, ...said } = fitTurns({ ...cut, lines: all.slice(0, keep) });
+  const plan = planScenes({ ...said, speakers: cut.speakers, vocabulary });
   if (legacy) plan.legacyScript = script; // keep old numbered edits and paid shots until the words change
   if (before?.scenes) plan.scenes = carryPictures({ oldScenes: before.scenes, newScenes: plan.scenes });
   loadPictures(picturesIn(plan.scenes));
   const lines = plan.scenes.map((s) => s.line);
-  if (audio) return follow(plan, alignOwnAudio({ audio, lines }));
+  if (audio) return { ...follow(plan, alignOwnAudio({ audio, lines })), dropped };
   // A refreshed recording has no sound. Keep its cuts so the same shots still match the paid jobs.
   const clips = recording?.map((duration) => ({ joined: true, audio: { duration } }));
   const timing = timeLines({ lines, clips });
-  return { board: withTiming(plan, timing), seconds: recording ? timing.duration : seconds };
+  return { board: withTiming(plan, timing), seconds: recording ? timing.duration : seconds, dropped };
 }
 
 // Reads the storyboard aloud. The new storyboard follows the voice, and the clips go into the sound.
 export async function addVoice(board, voice, { onProgress, signal } = {}) {
-  return follow(board, await speak({ lines: board.scenes.map((s) => s.line), voice, onProgress, signal }));
+  const lines = board.scenes.map((s) => s.line);
+  const owners = board.scenes.map((s) => s.speaker);
+  return follow(board, await speak({ lines, owners, voice, onProgress, signal }));
 }
 function follow(board, clips) {
   const timing = timeLines({ lines: board.scenes.map((s) => s.line), clips });
@@ -139,7 +146,7 @@ export function readDraft(value) {
 
 // Drafts and links keep picture changes but never the person's own files.
 export function swapsOf(script, board) {
-  const own = makeBoard(script, { legacyScript: board.legacyScript }).board;
+  const own = makeBoard(script, { legacyScript: board.legacyScript }, null, null, Boolean(board.speakers)).board;
   return board.scenes.flatMap((scene, i) => {
     const original = own.scenes[i];
     if (original?.line !== scene.line) return []; // a recording can hold more lines than the link opens
@@ -152,18 +159,18 @@ export function swapsOf(script, board) {
 }
 export const hasUploads = (board) => picturesIn(board.scenes).some(isOwnName);
 
-export function makeLink({ script, look, board, mood, captions, endLine, start }) {
+export function makeLink({ script, look, board, talk = Boolean(board?.speakers), mood, captions, endLine, start }) {
   const swaps = board ? swapsOf(script, board) : [];
   if (mood === 'own') mood = 'auto';
   if (captions) captions = captionChanges(captions) ?? (start ? {} : undefined);
   const cuts = swaps.length && board.legacyScript !== script ? 2 : undefined;
-  return toLink({ script: script.slice(0, LONGEST_IN_LINK), look, swaps, cuts, mood, captions, endLine, start });
+  return toLink({ script: script.slice(0, LONGEST_IN_LINK), look, swaps, cuts, talk, mood, captions, endLine, start });
 }
 const LONGEST_IN_LINK = 12_000; // letters. A reel uses 4,000 at most
 
-export function draftBoard({ script, look, swaps, cuts }) {
+export function draftBoard({ script, look, swaps, cuts, talk }) {
   const legacyScript = !cuts && (swaps.length || look === 'film') ? script : undefined;
-  const { board } = makeBoard(script, { legacyScript });
+  const { board } = makeBoard(script, { legacyScript }, null, null, talk);
   for (const [index, slot, icon] of swaps)
     if (board.scenes[index] && (icon === null || hasPicture(icon)))
       board.scenes[index] = timedScene(putPicture({ scene: board.scenes[index], index, slot, icon }));

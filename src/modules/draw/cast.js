@@ -2,11 +2,12 @@
 export const HEROES = { toy: ['mage', 'knight'], clay: ['barbarian', 'rogue'], paper: ['fern', 'robin'] };
 
 // The title of the script chooses, so the same script always has the same character.
-export function heroOf(kind, title) {
+// The second person in a conversation, speaker 1, gets the other one.
+export function heroOf(kind, title, speaker = 0) {
   let mix = 2166136261;
   for (const letter of title) mix = Math.imul(mix ^ letter.codePointAt(0), 16777619);
   mix ^= mix >>> 15;
-  return HEROES[kind][(mix >>> 0) % HEROES[kind].length];
+  return HEROES[kind][((mix >>> 0) + speaker) % HEROES[kind].length];
 }
 
 // Pictures that have a ready 3D model. Every other picture is cut out of its outline in 3D.

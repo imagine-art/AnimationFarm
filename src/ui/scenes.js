@@ -35,6 +35,7 @@ export function startScenes({ onJump, onPicture, propsOf }) {
     list.replaceChildren(
       ...board.scenes.map((scene, i) => {
         const line = element('button', { className: 'line', dir: 'auto', onclick: () => onJump(i) }, scene.line);
+        if (board.speakers) line.prepend(element('b', {}, `${board.speakers[scene.speaker]}: `));
         const item = element('li', {}, line);
         if (!pictures) return item;
         const row = element('div', { className: 'pics' });

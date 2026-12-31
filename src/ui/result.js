@@ -143,7 +143,7 @@ export function startResult({ box, voice, video, music, captions, writer }) {
     if (reading && !note) progress('Getting the voice ready,', 0);
     else say(note ?? READY);
     const guest = document.body.classList.contains('guest');
-    $('#transcript').textContent = guest ? board.scenes.map((scene) => scene.line).join(' ') : '';
+    $('#transcript').textContent = guest ? board.scenes.map((scene) => reel.saidIn(board, scene)).join(' ') : '';
     $(guest ? '#own' : '#save').focus({ preventScroll: true });
     if (guest && still.matches) {
       timeline.showPlaying(false);

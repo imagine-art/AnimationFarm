@@ -24,7 +24,8 @@ export const isDraft = (work) =>
   (work.look === null || name(work.look)) &&
   typeof work.mood === 'string' &&
   (work.from === null || isSource(work.from)) &&
-  (work.voice === undefined || typeof work.voice === 'string') &&
+  [work.voice, work.partner].every((voice) => voice === undefined || typeof voice === 'string') &&
+  (work.talk === undefined || typeof work.talk === 'boolean') &&
   (work.pictures === undefined || typeof work.pictures === 'boolean') &&
   (work.asIs === undefined || typeof work.asIs === 'boolean') &&
   (work.cuts === undefined || work.cuts === 2) &&
@@ -42,13 +43,16 @@ export const isDraft = (work) =>
       work.recording.every((s) => Number.isFinite(s) && s > 0 && s <= 180))) &&
   typeof work.endLine === 'boolean';
 
-function settings({ script, look, from, mood, voice, recording, asIs, swaps = [], cuts, pictures, captions, endLine }) {
+function settings({ script, look, from, mood, voice, swaps = [], captions, endLine, ...work }) {
+  const { partner, talk, recording, asIs, cuts, pictures } = work;
   return {
     version: VERSION,
     script,
     look: look ?? null,
     mood,
     voice,
+    partner,
+    talk,
     recording,
     asIs: asIs === true,
     from: isSource(from) ? { kind: from.kind, id: from.id } : null,

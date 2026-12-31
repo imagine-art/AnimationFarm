@@ -6,7 +6,7 @@ const ACTOR_SPOTS = ['left', 'center', 'right'];
 const PICTURE_SPOTS = ['left', 'center', 'right', 'top', 'ground'];
 const SIZES = ['s', 'm', 'l'];
 const MOTIONS = ['pop', 'drop', 'float', 'slide', 'draw', 'shake', 'grow'];
-export const LIMITS = { scenes: 40, pictures: 2, seconds: 180, letters: 4000 };
+export const LIMITS = { scenes: 40, pictures: 2, speakers: 2, seconds: 180, letters: 4000 };
 const NEAR = 0.001; // adding up many times leaves tiny differences
 
 class Refused extends Error {}
@@ -45,15 +45,20 @@ export function checkBoard(value) {
 }
 
 function readBoard(value) {
-  const { version, title, duration, scenes } = object(value, 'the storyboard');
+  const { version, title, speakers, duration, scenes } = object(value, 'the storyboard');
   need(version === 1, 'the version is not 1');
   const board = {
     version,
     title: text(title, 'the title'),
+    ...(speakers !== undefined && {
+      speakers: list(speakers, LIMITS.speakers, LIMITS.speakers, 'speakers').map((name) => text(name, 'a speaker')),
+    }),
     scenes: list(scenes, 1, LIMITS.scenes, 'scenes').map((s, i) => readScene(s, `scene ${i + 1}`)),
     duration: seconds(duration, 'the duration'),
   };
   need(duration > 0 && duration <= LIMITS.seconds + NEAR, `the storyboard lasts ${duration} seconds`);
+  for (const [i, { speaker }] of board.scenes.entries())
+    need((speaker === undefined) === (speakers === undefined), `scene ${i + 1}: nobody or somebody unknown speaks`);
   const letters = board.scenes.reduce((n, s) => n + s.line.length, 0);
   need(letters <= LIMITS.letters, `the script has ${letters} characters`);
   for (const [i, s] of board.scenes.entries())
@@ -62,7 +67,7 @@ function readBoard(value) {
 }
 
 function readScene(value, name) {
-  const { line, setting, actors, props, words, start, dur, speakAt } = object(value, name);
+  const { line, speaker, setting, actors, props, words, start, dur, speakAt } = object(value, name);
   const scene = {
     line: text(line, `${name}: the line`),
     setting: oneOf(setting, PLACES, `${name}: the place`),
@@ -99,6 +104,7 @@ function readScene(value, name) {
     })),
   };
   need(dur > 0, `${name} has no length`);
+  if (speaker !== undefined) scene.speaker = oneOf(speaker, [0, 1], `${name}: the speaker`);
   if (speakAt !== undefined) scene.speakAt = seconds(speakAt, `${name}: the voice's start`);
   return scene;
 }

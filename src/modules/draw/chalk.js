@@ -290,24 +290,29 @@ export function chalkPlace(ctx, name, seed, ground, props) {
 
 // ---------- the character ----------
 // A child with messy hair and a striped shirt, with the poses and the faces of the other drawn figures.
+// The other person in a conversation has a green shirt, orange trousers and two tails in their hair.
+const HERO = { shirt: pink, legs: blue, hair: yellow };
+const FRIEND = { shirt: green, legs: orange, hair: orange, tails: true };
 export function chalkActor(ctx, actor) {
+  const wear = actor.speaker === 1 ? FRIEND : HERO;
   const { joints: k, face } = body(actor);
   const { boil } = actor;
   const line = (a, b, seed, colour = white, width = 13) => limb(ctx, a, b, width, colour, 2.1, boil + seed);
   const s = face.side;
 
   for (const i of [0, 1]) {
-    line(k.hip, k.kn[i], i, blue, 22);
-    line(k.kn[i], k.fo[i], i + 4, blue, 22);
+    line(k.hip, k.kn[i], i, wear.legs, 22);
+    line(k.kn[i], k.fo[i], i + 4, wear.legs, 22);
     line(k.fo[i], [k.fo[i][0] + 34 * s, k.fo[i][1]], i + 40, white, 20);
   }
   line([k.neck[0], k.neck[1] - 14], k.sho, 30);
-  shirt(ctx, k, boil);
+  shirt(ctx, k, boil, wear.shirt);
   for (const i of [0, 1]) {
     const from = [k.sho[0] + (i ? 34 : -34), k.sho[1] + 8];
     line(from, k.el[i], i + 9);
     line(k.el[i], k.ha[i], i + 13);
   }
+  if (wear.tails) tails(ctx, k, boil, wear.hair);
   const round = Array.from({ length: 27 }, (_, i) => [
     k.head[0] + Math.cos((i / 26) * 6.283) * k.r,
     k.head[1] + Math.sin((i / 26) * 6.283) * k.r,
@@ -318,7 +323,7 @@ export function chalkActor(ctx, actor) {
   ctx.lineWidth = 13;
   ctx.strokeStyle = white;
   ctx.stroke();
-  hair(ctx, k, s, boil);
+  hair(ctx, k, s, boil, wear.hair);
   drawnFace(ctx, k, face, white);
 }
 
@@ -340,7 +345,7 @@ function wipe(ctx) {
   ctx.restore();
 }
 
-function shirt(ctx, { sho, hip }, boil) {
+function shirt(ctx, { sho, hip }, boil, colour) {
   const [dx, dy] = [hip[0] - sho[0], hip[1] - sho[1]];
   const long = Math.hypot(dx, dy) || 1;
   const [ux, uy] = [dx / long, dy / long];
@@ -351,17 +356,32 @@ function shirt(ctx, { sho, hip }, boil) {
   wipe(ctx);
   ctx.save();
   ctx.clip();
-  for (let n = 0; n * 34 < long + 30; n++) limb(ctx, at(12 + n * 34, 70), at(12 + n * 34, -70), 15, pink, 2, boil + n);
+  for (let n = 0; n * 34 < long + 30; n++)
+    limb(ctx, at(12 + n * 34, 70), at(12 + n * 34, -70), 15, colour, 2, boil + n);
   ctx.restore();
   trace(ctx, shape, 2.1, boil + 60);
   ctx.closePath();
   ctx.lineWidth = 11;
-  ctx.strokeStyle = pink;
+  ctx.strokeStyle = colour;
   ctx.lineJoin = 'round';
   ctx.stroke();
 }
 
-function hair(ctx, { head: [x, y], r }, side, boil) {
+function tails(ctx, { head: [x, y], r }, boil, colour) {
+  for (const s of [-1, 1]) {
+    const loops = Array.from({ length: 9 }, (_, i) => [
+      x + s * r * (1 + i * 0.07 + (i % 2) * 0.22),
+      y - r * 0.35 + i * r * 0.14,
+    ]);
+    trace(ctx, loops, 3, boil + 80 + s);
+    ctx.lineWidth = 15;
+    ctx.lineJoin = ctx.lineCap = 'round';
+    ctx.strokeStyle = colour;
+    ctx.stroke();
+  }
+}
+
+function hair(ctx, { head: [x, y], r }, side, boil, colour) {
   const locks = Array.from({ length: 13 }, (_, i) => {
     const angle = Math.PI * (1.02 + (i / 12) * 0.96);
     const far = r * (i % 2 ? 1.34 : 0.86);
@@ -370,6 +390,6 @@ function hair(ctx, { head: [x, y], r }, side, boil) {
   trace(ctx, locks, 3, boil + 70);
   ctx.lineWidth = 15;
   ctx.lineJoin = ctx.lineCap = 'round';
-  ctx.strokeStyle = yellow;
+  ctx.strokeStyle = colour;
   ctx.stroke();
 }

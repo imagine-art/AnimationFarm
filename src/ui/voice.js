@@ -10,7 +10,8 @@ const DEMO = location.protocol === 'file:'; // the one-file demo from vite.demo.
 const OWN = 'own';
 const short = (name) => (name.length > 34 ? `${name.slice(0, 20)}…${name.slice(-12)}` : name);
 
-export function startVoice({ script, onChange, beforeRecord }) {
+// talking() answers whether two people talk in the script. Then the menu is the voice of the first one.
+export function startVoice({ script, talking, onChange, beforeRecord }) {
   const menu = $('#voice');
   const note = $('#voicenote');
   const dialog = $('#voices');
@@ -18,12 +19,31 @@ export function startVoice({ script, onChange, beforeRecord }) {
   const choices = new Map();
   let able = { fast: false, megabytes: 0 };
   let used = ''; // the choice in use. The menu goes back to it when no file is chosen
+  let second = ''; // the voice of the other person, when somebody chose it by hand
   let touched = false;
   let turn = 0;
   let problem = ''; // why the last file cannot be used. It stays until something else is chosen
   let opened = true; // a promise while a file is being opened. It answers whether that worked
 
   const chosen = () => choices.get(used);
+  const readers = () => [...choices].filter(([id]) => id !== OWN);
+  // The two voices of a conversation, or null when nobody reads it aloud.
+  function pair() {
+    const all = readers().map(([id]) => id);
+    if (!talking() || !all.includes(used)) return null;
+    if (all.includes(second)) return [used, second];
+    // The second letter in the name of a built-in voice says whether it is high or low: af_bella and am_fenrir.
+    const pitch = (id) => choices.get(id).id[1];
+    const other = all.find((id) => chosen().kind === 'builtin' && pitch(id) !== pitch(used));
+    return [used, other ?? all[(all.indexOf(used) + 1) % all.length]];
+  }
+  // One voice, or for a conversation the first one with the second as its partner.
+  function reader() {
+    const partner = choices.get(pair()?.[1]);
+    const one = chosen();
+    if (!partner) return one;
+    return { ...one, name: partner.name === one.name ? one.name : `${one.name} and ${partner.name}`, partner };
+  }
   // These short clips come from our example reels. No model is needed to hear a voice.
   const preview = $('#hear-voice');
   let sample;
@@ -68,7 +88,8 @@ export function startVoice({ script, onChange, beforeRecord }) {
     if (opened !== true) note.textContent = 'Opening your file';
     else if (problem) note.textContent = problem;
     else if (voice?.kind === OWN) note.replaceChildren('Your reel uses ', element('bdi', {}, voice.name), '.');
-    else if (voice && !reel.canRead({ text: script(), voice })) note.textContent = wordsFor({ code: 'NOT_ENGLISH' });
+    else if (voice && !reel.canRead({ text: script(), voice: reader() }))
+      note.textContent = wordsFor({ code: 'NOT_ENGLISH' });
     else if (voice?.kind === 'builtin') {
       if (!able.megabytes) return (note.textContent = 'Free.');
       const size = able.saved ? 'Already saved in this browser' : `Downloads ${able.megabytes} MB the first time`;
@@ -177,6 +198,26 @@ export function startVoice({ script, onChange, beforeRecord }) {
 
   return {
     explain,
+    // For the menus of a conversation: [[id, name], ...], and which two are in use.
+    get options() {
+      return readers().map(([id, { name }]) => [id, name]);
+    },
+    get pair() {
+      return pair();
+    },
+    cast(speaker, id) {
+      touched = true;
+      if (!speaker) {
+        second ||= pair()[1]; // the other person keeps their voice
+        return use(id);
+      }
+      second = id;
+      use(used);
+    },
+    // The second voice when it was chosen by hand, for the draft.
+    get partner() {
+      return second || undefined;
+    },
     // The voice of a style. Whoever chose one by hand keeps it.
     suit: ({ voice, speaker = '' }) =>
       filled.then(() => {
@@ -187,7 +228,8 @@ export function startVoice({ script, onChange, beforeRecord }) {
       }),
     // megabytes that the voice still has to download
     get download() {
-      return chosen()?.kind === 'builtin' && !able.saved ? able.megabytes : 0;
+      const kinds = [chosen(), reader()?.partner].map((voice) => voice?.kind);
+      return kinds.includes('builtin') && !able.saved ? able.megabytes : 0;
     },
     stopSample,
     // What somebody chose by hand, or undefined while the style decides.
@@ -195,15 +237,16 @@ export function startVoice({ script, onChange, beforeRecord }) {
       return touched ? used : undefined;
     },
     // Puts that choice back after a trip to another page, once the menu is full.
-    restore: (id) =>
+    restore: (id, partner = '') =>
       filled.then(() => {
+        if (!touched) second = partner;
         if (touched || id === undefined || (id && !choices.has(id))) return;
         touched = true;
         used = menu.value = id;
-        explain();
+        onChange(); // the menus of a conversation show it too
       }),
     get chosen() {
-      return chosen();
+      return reader();
     },
     // Wait for this before using `chosen`. False when a file that was just chosen cannot be used.
     get opened() {
