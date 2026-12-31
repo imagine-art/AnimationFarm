@@ -298,6 +298,37 @@ export const ODD_NAMES = new Set(
   ),
 );
 
+// Forms that no ending explains. Only words whose plain form has a picture are here, and no form that usually means
+// something else: "rose" is a flower, and "thought" is found as it is.
+const IRREGULAR = new Map(
+  Object.entries({
+    bleed: 'bled',
+    burn: 'burnt',
+    cactus: 'cacti',
+    draw: 'drew, drawn',
+    dream: 'dreamt',
+    drive: 'drove, driven',
+    eat: 'ate, eaten',
+    feel: 'felt',
+    fight: 'fought',
+    fungus: 'fungi',
+    hide: 'hid',
+    learn: 'learnt',
+    light: 'lit',
+    mouse: 'mice',
+    rise: 'risen',
+    run: 'ran',
+    see: 'saw, seen',
+    sing: 'sang, sung',
+    sleep: 'slept',
+    snowman: 'snowmen',
+    swim: 'swam, swum',
+    understand: 'understood',
+    win: 'won',
+    write: 'wrote, written',
+  }).flatMap(([plain, forms]) => forms.split(', ').map((form) => [form, plain])),
+);
+
 // The forms in which a word can be written, the plain ones last: "running" => running, runn, runne, run
 export function formsOf(word) {
   const forms = [word];
@@ -319,5 +350,6 @@ export function formsOf(word) {
     if (end !== 'er' && end !== 'd') forms.push(`${root}e`);
     if (end !== 'd' && root.at(-1) === root.at(-2)) forms.push(root.slice(0, -1));
   }
+  if (IRREGULAR.has(word)) forms.push(IRREGULAR.get(word));
   return forms;
 }

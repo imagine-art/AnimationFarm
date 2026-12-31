@@ -64,6 +64,28 @@ test('phrases win over single words, and any form of a word is found', () => {
   assert.deepEqual(picked('We are still waiting.'), ['clock']);
 });
 
+test('a past tense or plural without a regular ending finds the picture of its plain form', () => {
+  for (const [form, plain] of [
+    ['She slept badly.', 'She sleeps badly.'],
+    ['He ate it.', 'He eats it.'],
+    ['They have eaten.', 'They eat.'],
+    ['She wrote it.', 'She writes it.'],
+    ['He drove there.', 'He drives there.'],
+    ['We swam there.', 'We swim there.'],
+    ['They fought there.', 'They fight there.'],
+    ['She sang there.', 'She sings there.'],
+    ['Three mice.', 'One mouse.'],
+    ['Two cacti.', 'One cactus.'],
+  ]) {
+    assert.notDeepEqual(picked(plain), [], plain);
+    assert.deepEqual(picked(form), picked(plain), form);
+  }
+  // These have a meaning of their own.
+  assert.deepEqual(picked('A red rose.'), ['flower']);
+  assert.deepEqual(picked('A strange thought.'), ['brain']);
+  assert.deepEqual(picked("It won't."), []);
+});
+
 test('es and d are cut only from words that really end that way', () => {
   assert.deepEqual(picked('Who cares?'), ['heart']);
   assert.deepEqual(picked('Fine wines get better with age.'), ['glass']);
