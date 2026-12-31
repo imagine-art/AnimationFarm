@@ -17,6 +17,8 @@ const OF_A_COUNTRY =
 const DAY = /^((Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)days?|[ECMP][SD]?T|GMT|UTC)\b/; // "at 9 a.m. Monday"
 const STARTER =
   /^(The|It|He|She|They|We|I|You|This|That|These|Those|There|But|And|So|Then|His|Her|My|Our|Your)(?=[\s'’,])/;
+// "the U.S. Dollar" and "King Jr. Day" are names when a topic has them, unless the next word starts a sentence
+const IN_A_NAME = /(?<![\p{L}.])(u\.[skn]|jr|sr|inc|co|ltd)\.(?=\s)/giu;
 const LABEL = /^\d{1,2}[.)]\s/; // the number in front of a step in a list
 const END = /[.!?…۔؟।。！？]+["'”’»)\]]*/gu;
 
@@ -27,12 +29,15 @@ const hasWords = (text) => /[\p{L}\p{N}]/u.test(text);
 // A short, unfinished sentence or a single question is a topic. Keep complete scripts as written.
 export function isIdea({ words }) {
   const text = words.trim();
+  const joined = text.replace(IN_A_NAME, (short, word, at) =>
+    STARTER.test(text.slice(at + short.length).trimStart()) ? short : word,
+  );
   return (
     !!text &&
     !/[\r\n]/.test(text) &&
     !/[.!…۔।。！]["'”’»)\]]*$/u.test(text) &&
     text.split(/\s+/).length <= 40 &&
-    sentences(text).length === 1
+    sentences(joined).length === 1
   );
 }
 

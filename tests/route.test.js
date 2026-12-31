@@ -69,6 +69,28 @@ test('a dot after Dr. or U.S. does not make a topic into a script', () => {
     assert.ok(!isIdea({ words }), words);
 });
 
+test('a short form inside a name does not cut a topic in two', () => {
+  for (const words of [
+    'The history of the U.S. Dollar',
+    'How did the U.S. Civil War start?',
+    'Why the U.K. National Health Service matters',
+    'When the U.N. Charter was signed',
+    'Martin Luther King Jr. Day',
+    'Why Sammy Davis Sr. Mattered',
+    'Apple Inc. Stock in 2020',
+    'The story of Acme Co. Ltd. London',
+  ])
+    assert.ok(isIdea({ words }), words);
+  for (const words of [
+    'I moved to the U.K. They stayed behind',
+    'I met Sam Jr. He waved',
+    'We sued Acme Inc. The case is open',
+    'She joined the U.N. It was 1990',
+    'The U.S. Dollar fell.',
+  ])
+    assert.ok(!isIdea({ words }), words);
+});
+
 test('a drawn style reads a script aloud, and an idea is written first', () => {
   assert.deepEqual(plan(drawn, 'The dog ran home.'), ['speak: kokoro, draw, sound, save', null]);
   assert.deepEqual(plan(drawn, 'why cats purr'), ['write: openrouter, speak: kokoro, draw, sound, save', null]);
