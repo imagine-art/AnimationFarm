@@ -312,3 +312,26 @@ test('a missing key never sends a topic, and a writer cannot echo a key into the
   assert.equal(sent.length, 0);
   await assert.rejects(ask('deepseek'), code('NO_ANSWER'));
 });
+
+test('the writer on this computer works in Safari, which cannot loop over a stream', async (t) => {
+  const loop = Object.getOwnPropertyDescriptor(ReadableStream.prototype, Symbol.asyncIterator);
+  delete ReadableStream.prototype[Symbol.asyncIterator];
+  t.after(() => {
+    Object.defineProperty(ReadableStream.prototype, Symbol.asyncIterator, loop);
+  });
+  // The parts of the answer are cut in the middle of a line, and in the middle of a letter.
+  const bytes = new TextEncoder().encode('{"progress":0.5}\n{"progress":1}\n{"text":"Café cats purr."}\n');
+  const accent = bytes.indexOf(0xc3) + 1;
+  t.mock.method(globalThis, 'fetch', async () => {
+    const parts = [bytes.slice(0, 7), bytes.slice(7, accent), bytes.slice(accent)];
+    return new Response(
+      new ReadableStream({
+        pull: (stream) => (parts.length ? stream.enqueue(parts.shift()) : stream.close()),
+      }),
+    );
+  });
+  const heard = [];
+  const script = await ask('computer', { onProgress: (k) => heard.push(k) });
+  assert.equal(script, 'Café cats purr.');
+  assert.deepEqual(heard, [0.5, 1]);
+});
