@@ -86,8 +86,10 @@ await browser.close();
 await server.close();
 
 // 3. The sound: voice, music from the engine's own synthesizer, and a sound on every hit.
+// The same as in film.js
+const bare = (w) => String(w).normalize('NFC').toLowerCase().replaceAll('’', "'").replace(/[^\p{L}\p{M}\p{N}'-]/gu, '').replace(/^'+|'+$/g, '');
 const events = story.shots.flatMap((s, i) => (s.sfx ?? []).map(([sfx, word, gain]) => {
-  const w = timing.shots[i].words.find((k) => k.text.toLowerCase().replace(/[^a-z0-9'-]/g, '') === String(word).toLowerCase());
+  const w = timing.shots[i].words.find((k) => bare(k.text) === bare(word));
   if (!w && typeof word !== 'number') throw new Error(`Shot "${s.id}" does not say "${word}".`);
   return { t: typeof word === 'number' ? timing.shots[i].start + word : Math.max(0, w.start - (sfx === 'riser' ? 0.5 : 0.02)), sfx, gain: gain ?? 0.5 };
 }));

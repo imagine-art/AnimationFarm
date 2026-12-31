@@ -13,7 +13,8 @@ export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return 
 export const pop = (t, d = 0.4) => { const u = clamp(t / d); return u >= 1 ? 1 : 1 - Math.pow(1 - u, 3) * Math.cos(u * 7); };
 // A hit at time 0 that shakes and dies out in about 0.4 s. For cameras and bodies.
 export const kick = (t, speed = 52, fade = 9) => (t < 0 ? 0 : Math.exp(-t * fade) * Math.sin(t * speed));
-const bare = (w) => w.toLowerCase().replace(/[^a-z0-9'-]/g, '');
+// "“Für" and "für" are the same word, and so are "it’s" and "it's". Letters of every language count.
+const bare = (w) => String(w).normalize('NFC').toLowerCase().replaceAll('’', "'").replace(/[^\p{L}\p{M}\p{N}'-]/gu, '').replace(/^'+|'+$/g, '');
 const V = (a) => (a.isVector3 ? a : new THREE.Vector3(...a));
 
 // Words into captions of two or three words. A comma or a full stop ends a caption.
@@ -37,7 +38,7 @@ export async function film({ story, timing, scenes, samples }) {
   const ask = new URLSearchParams(location.search);
   const shots = story.shots.map((s, i) => ({ ...s, ...timing.shots[i] }));
   // "mark": ["gold"] in a shot gives that word the second caption colour.
-  const words = shots.flatMap((s) => s.words.map((w) => ({ ...w, mark: (s.mark ?? []).some((m) => m.toLowerCase() === bare(w.text)) })));
+  const words = shots.flatMap((s) => s.words.map((w) => ({ ...w, mark: (s.mark ?? []).some((m) => bare(m) === bare(w.text)) })));
   const letters = { size: 84, at: 0.685, colour: '#ffffff', mark: '#ffd91f', edge: 16, ...story.captions };
   const stage = new ExplainerStage({ id: story.id, title: story.title, duration: timing.duration, fps: story.fps ?? 30, aspect: '9:16', captions: captionsOf(words, letters.most, letters.letters), events: [] });
   await document.fonts.load('800 80px Captions');
@@ -64,7 +65,7 @@ export async function film({ story, timing, scenes, samples }) {
     const local = clamp(t - shot.start, 0, d);
     // at('word') is the second in this shot when that word is spoken. Movements start on words, not on guesses.
     const at = (word, n = 0) => {
-      const hit = shot.words.filter((w) => bare(w.text) === word.toLowerCase())[n];
+      const hit = shot.words.filter((w) => bare(w.text) === bare(word))[n];
       if (!hit) throw new Error(`Shot "${shot.id}" does not say "${word}".`);
       return hit.start - shot.start;
     };
