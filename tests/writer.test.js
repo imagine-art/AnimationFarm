@@ -52,6 +52,38 @@ test('stage directions and scene labels are removed', () => {
   );
 });
 
+test('times, directions and labels around a line are not read aloud', () => {
+  for (const [raw, wanted] of [
+    ['[0:00-0:03] Cats purr.\n[0:03 – 0:06] It heals them.', 'Cats purr.\nIt heals them.'],
+    ['(0-3s) Cats purr.\n(3-6 seconds): It heals them.', 'Cats purr.\nIt heals them.'],
+    ['0:00 - 0:03: Cats purr.\n00:03 It heals them.', 'Cats purr.\nIt heals them.'],
+    ['0:00-0:03\nCats purr.\n0:03-0:06\nIt heals them.', 'Cats purr.\nIt heals them.'],
+    ['[Upbeat music] Cats purr. [Cut to a cat]\n*(whispers)* It heals (pause) them.', 'Cats purr.\nIt heals them.'],
+    ['**[Hook]** Cats purr.\n**[0:03] Narrator:** (laughs) It heals them.', 'Cats purr.\nIt heals them.'],
+    ['**Voice-over:** Cats purr.\n**CTA:** Follow for more.', 'Cats purr.\nFollow for more.'],
+    ['Scene 1 – The sofa: Cats purr.\nScene 2 [0:03-0:06]: It heals them.', 'Cats purr.\nIt heals them.'],
+    ['Visual: a cat\nVoiceover: Cats purr.\nOn-screen text: PURR', 'Cats purr.'],
+    ['"Cats purr."\n“It heals them.”', 'Cats purr.\nIt heals them.'],
+    ['Sure! Here is a 30-second script.\n\nCats purr.\n\nLet me know if you want a longer one!', 'Cats purr.'],
+  ])
+    assert.equal(cleanAnswer(raw), wanted, raw);
+});
+
+test('words that only look like a time or a direction stay', () => {
+  for (const text of [
+    '10:30 was the time. 7:15 AM is early.',
+    'NASA (the space agency) landed in 1969. It took 4 days (and 6 hours).',
+    '(Yes, really.) It took 4 days.',
+    '[It] works, he wrote.',
+    'He loved sound (music most of all).',
+    '"Go home," she said.\nHe left.',
+    'Cats purr.\nLet me know in the comments!',
+    'Of course cats purr.',
+    '9:00-17:00 are the hours of an office.',
+  ])
+    assert.equal(cleanAnswer(text), text);
+});
+
 test('an answer is cut to 4,000 letters at the end of a word', () => {
   const long = cleanAnswer('word '.repeat(2000));
   assert.ok(long.length <= 4000);
