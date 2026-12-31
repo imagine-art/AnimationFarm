@@ -26,7 +26,7 @@ const effect = (kind) => {
   return effects.get(kind);
 };
 
-export async function mix({ seconds, music, voice = [], effects: list = [] }) {
+export async function mix({ seconds, music, voice = [], effects: list = [], only = 'mix' }) {
   const rate = 48000;
   const ctx = new OfflineAudioContext(2, Math.ceil(seconds * rate), rate);
   const add = (audio, at, volume) => {
@@ -38,15 +38,20 @@ export async function mix({ seconds, music, voice = [], effects: list = [] }) {
     source.connect(gain).connect(ctx.destination);
     source.start(Math.max(0, at));
   };
-  add(music, 0, voice.length ? 0.3 : 0.9);
-  for (const { at, audio } of voice) add(audio, at, 1);
-  const sounds = await Promise.all(list.map((e) => effect(e.kind)));
-  list.forEach((e, i) => add(sounds[i], e.at, voice.length ? 0.3 : 0.4));
+  if (only !== 'effects') add(music, 0, voice.length ? 0.3 : 0.9);
+  if (only === 'mix') for (const { at, audio } of voice) add(audio, at, 1);
+  if (only !== 'music') {
+    const sounds = await Promise.all(list.map((e) => effect(e.kind)));
+    if (only === 'effects' && !sounds.some(Boolean)) throw new Error('No sound effects available.');
+    list.forEach((e, i) => add(sounds[i], e.at, voice.length ? 0.3 : 0.4));
+  }
   const out = await ctx.startRendering();
-  master(
-    [0, 1].map((c) => out.getChannelData(c)),
-    rate,
-  );
+  // Individual stems retain their mix levels before the shared loudness and peak processing.
+  if (only === 'mix')
+    master(
+      [0, 1].map((c) => out.getChannelData(c)),
+      rate,
+    );
   return out;
 }
 

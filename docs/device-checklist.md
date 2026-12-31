@@ -26,6 +26,7 @@ On a phone, open **Export** and scroll down. As soon as the reel has left the sc
 - Under **Show captions in the video**, press each ready-made style and play a few seconds. On a phone the styles are one row to swipe, and **Customize** opens the menus. The words should stay readable and inside the frame. Then choose **Bottom**, **Large**, a colour and a box. The paused frame should change at once. Save the video and check that it looks the same and that the closing credit is at the top. Open a copied link in a new tab. It should show the same captions.
 - Turn off **Show captions in the video**. Save the video and **Captions**. Open the SRT alongside the video in a player that supports subtitles. Check that each line follows the scene changes and that toggling the player’s subtitles hides all captions.
 - When the voice is ready, save **Voice only**. Check the pauses against the video. The WAV should contain no music or effects.
+- Save **Audio mix** for the same mastered stereo sound as the video, without rendering the pictures. **Music only** and **Effects only** are stereo, time-aligned tracks at their pre-master mix levels; the final loudness processing is shared across all tracks. With no music or no effects, the corresponding button is hidden. While narration is preparing, wait for the audio downloads to become available.
 
 ## Check narration and links
 

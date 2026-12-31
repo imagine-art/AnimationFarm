@@ -22,6 +22,7 @@ import { carryPictures, checkBoard, cuePictures, LIMITS, planScenes, putPicture 
 import { fitLines, isIdea, linesOf } from './modules/plan/lines.js';
 import { route } from './modules/route/index.js';
 import { storyboard } from './modules/save/storyboard.js';
+import { audioWav } from './modules/save/wav.js';
 import { fromLink, toLink } from './modules/share/index.js';
 import { makeMusic, mix, openOwnMusic as openMusic } from './modules/sound/index.js';
 import { timeLines, trimToLimit } from './modules/timing/index.js';
@@ -254,14 +255,20 @@ const effectsOf = (board, look) =>
 export const openOwnMusic = async (file) => openMusic({ file, stated: await statedLength(file) });
 export const musicSample = (look, mood, track) => makeMusic({ seconds: 6, look, mood, track });
 
-export async function soundtrack(board, look, clips = [], mood = 'auto', track) {
-  const music = await makeMusic({ seconds: board.duration, look, mood, track });
+export async function soundtrack(board, look, clips = [], mood = 'auto', track, only = 'mix') {
+  const music = only === 'effects' ? null : await makeMusic({ seconds: board.duration, look, mood, track });
   const voice = clips.map((clip, i) => ({ at: board.scenes[i].speakAt, audio: clip.audio }));
-  return mix({ seconds: board.duration, music, voice, effects: effectsOf(board, look) });
+  return mix({ seconds: board.duration, music, voice, effects: effectsOf(board, look), only });
 }
 
-export const soundOf = ({ board, look, clips, mood, track }) => soundtrack(board, look, clips, mood, track?.audio);
-
+export const soundOf = ({ board, look, clips, mood, track, only }) =>
+  soundtrack(board, look, clips, mood, track?.audio, only);
+export function audioFiles({ board, look, mood, clips }) {
+  const music = mood !== 'none',
+    effects = effectsOf(board, look).some((e) => e.at < board.duration);
+  return { music, effects, mix: Boolean(music || effects || clips?.some((clip) => clip.audio)) };
+}
+export const saveAudio = async (settings, only) => audioWav(await soundOf({ ...settings, only }));
 export async function saveStoryboard({ board, look, film, signal, onProgress }) {
   signal.throwIfAborted();
   const reader = film && { shots: film.shots, ...(await film.fork()) };

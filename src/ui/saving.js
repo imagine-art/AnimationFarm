@@ -151,19 +151,20 @@ function startFiles(what) {
     drawing = undefined;
     status.textContent = '';
   }
-  function bind(id, label, extension, make) {
+  function bind(id, label, extension, make, suffix = '') {
     const button = $(id);
     let pending;
     button.onclick = async () => {
       if (pending === session) return;
-      const { board, clips } = what();
+      const settings = what();
+      const { board, clips } = settings;
       const token = (pending = session);
       status.textContent = 'Preparing ' + label.toLowerCase() + '…';
       try {
-        const blob = await make(board, clips);
+        const blob = await make(board, clips, settings);
         if (token !== session) return;
         if (!blob?.size) throw new Error('Empty file');
-        const name = reel.fileName(board.scenes[0].line) + '.' + extension;
+        const name = reel.fileName(board.scenes[0].line) + suffix + '.' + extension;
         download(new File([blob], name, { type: blob.type }));
         status.textContent = label + ' saved to your downloads.';
       } catch {
@@ -180,6 +181,13 @@ function startFiles(what) {
     return new Blob([text], { type: 'text/plain;charset=utf-8' });
   });
   bind('#narration', 'Voice track', 'wav', reel.narration);
+  for (const [kind, label] of [
+    ['mix', 'Audio mix'],
+    ['music', 'Music track'],
+    ['effects', 'Effects track'],
+  ]) {
+    bind('#audio-' + kind, label, 'wav', (_board, _clips, settings) => reel.saveAudio(settings, kind), '-' + kind);
+  }
   sheet.onclick = async () => {
     if (drawing || sheet.disabled) return;
     const mine = (drawing = new AbortController());
@@ -207,6 +215,12 @@ function startFiles(what) {
     cancelStoryboard,
     describe(clips, waiting) {
       voice.hidden = !clips?.length;
+      const available = reel.audioFiles(what());
+      for (const kind of ['mix', 'music', 'effects']) {
+        const button = $('#audio-' + kind);
+        button.hidden = !available[kind];
+        button.disabled = waiting;
+      }
       captions.disabled = waiting;
       sheet.disabled = waiting;
       const timing = waiting

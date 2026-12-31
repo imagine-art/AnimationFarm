@@ -182,3 +182,29 @@ test('saving captions and video does not cancel a requested voice file', async (
   expect(await (await voice).failure()).toBeNull();
   expect(await (await video).failure()).toBeNull();
 });
+
+test('every browser: audio mix and effects WAV match the voice duration without music or video rendering', async ({
+  page,
+}) => {
+  await open(page, script, 'Stickman');
+  await page.locator('#music').selectOption('none');
+  await page.locator('#ownfile').setInputFiles(recording);
+  await expect(page.locator('#voice')).toHaveValue('own');
+  await showExport(page);
+  await expect(page.locator('#audio-music')).toBeHidden();
+  await expect(page.locator('#audio-effects')).toBeVisible();
+  const voice = await download(page, '#narration', 'wav', 'audio/wav');
+  const frames = (voice.length - 44) / 2;
+  for (const kind of ['mix', 'effects']) {
+    const ready = page.waitForEvent('download');
+    await page.locator('#audio-' + kind).click();
+    const file = await ready;
+    expect(file.suggestedFilename()).toBe('animationfarm-the-cat-sleeps-all-' + kind + '.wav');
+    const wav = fs.readFileSync(await file.path());
+    expect(wav.toString('ascii', 0, 4)).toBe('RIFF');
+    expect(wav.readUInt16LE(22)).toBe(2);
+    expect(wav.readUInt32LE(24)).toBe(48000);
+    expect(wav.readUInt32LE(40)).toBe(frames * 4);
+    expect(wav.subarray(44).some((value) => value !== 0)).toBe(true);
+  }
+});
