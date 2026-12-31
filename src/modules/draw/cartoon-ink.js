@@ -10,6 +10,18 @@ export const COLOURS = {
   yellow: '#FFC83A',
   white: '#FFFFFF',
 };
+// The second person in a conversation: a boy with short curls and a green hoodie.
+const FRIEND = {
+  ...COLOURS,
+  hair: '#7A2E12',
+  hairLight: '#B4532A',
+  skin: '#C98657',
+  hoodie: '#23A47A',
+  hoodieDark: '#137A5A',
+  yellow: '#FF8A5C',
+  curly: true,
+};
+export const coloursOf = (speaker) => (speaker ? FRIEND : COLOURS);
 export const INK = 9; // how thick the outline is
 
 // Fills the current path and draws its outline.

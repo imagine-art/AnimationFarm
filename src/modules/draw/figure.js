@@ -88,11 +88,12 @@ export const body = ({ x, ground, pose, from, k, emotion, side, up, talk, t }) =
 // look: 'stickman' | 'pixel'
 export function figure(ctx, look, style, actor) {
   const { joints, face } = body(actor);
-  if (look === 'pixel') sprite(ctx, style, joints, face);
-  else sketch(ctx, style, joints, face, actor.t, actor.boil);
+  const second = actor.speaker === 1; // the other person in a conversation
+  if (look === 'pixel') sprite(ctx, style, joints, face, second ? FRIEND : HERO);
+  else sketch(ctx, second ? { ...style, accent: '#2C62B0' } : style, joints, face, actor, second);
 }
 
-function sketch(ctx, style, k, face, t, boil) {
+function sketch(ctx, style, k, face, { t, boil }, second) {
   const width = 13;
   const line = (a, b, seed, amp = 2.1) => limb(ctx, a, b, width, style.ink, amp, boil + seed);
   [
@@ -117,6 +118,7 @@ function sketch(ctx, style, k, face, t, boil) {
   ctx.lineWidth = width;
   ctx.strokeStyle = style.ink;
   ctx.stroke();
+  if (second) mop(ctx, k, face.side, style.ink, boil);
   // the scarf, which blows backwards
   const [x, y] = k.neck;
   const s = face.side;
@@ -132,6 +134,22 @@ function sketch(ctx, style, k, face, t, boil) {
   ctx.closePath();
   ctx.fill();
   drawnFace(ctx, k, face, style.ink);
+}
+
+// Short hair that stands up, so the two people differ in more than the colour of a scarf.
+function mop(ctx, { head: [x, y], r }, side, ink, boil) {
+  const tufts = Array.from({ length: 11 }, (_, i) => {
+    const angle = Math.PI * (1.12 + i * 0.076);
+    const far = r * (i % 2 ? 1.38 : 1);
+    return [x + Math.cos(angle) * far - side * r * 0.12, y + Math.sin(angle) * far];
+  });
+  trace(ctx, tufts, 2.1, boil + 60);
+  ctx.closePath();
+  ctx.fillStyle = ctx.strokeStyle = ink;
+  ctx.lineWidth = 8;
+  ctx.lineJoin = 'round';
+  ctx.fill();
+  ctx.stroke();
 }
 
 export function drawnFace(ctx, { head, r }, { emotion, talk, side, blink }, ink) {
@@ -182,29 +200,28 @@ export function drawnFace(ctx, { head, r }, { emotion, talk, side, blink }, ink)
 }
 
 // ---------- pixel ----------
-const SKIN = '#FF936B';
-const HAIR = '#452353';
-const CLOTH = '#007886';
-const LEGS = '#465386';
+const HERO = { skin: '#FF936B', hair: '#452353', cloth: '#007886', legs: '#465386' };
+const FRIEND = { skin: '#995323', hair: '#FFDE65', cloth: '#7F3F84', legs: '#134331', scarf: '#21B5AE' };
 // Every width is a whole number of blocks, with an edge of one block around it.
-function sprite(ctx, style, k, face) {
+function sprite(ctx, style, k, face, wear) {
+  const { skin, cloth, legs, scarf = style.accent } = wear;
   const c = style.cell;
   const cut = (a, b, blocks, color) => {
     limb(ctx, a, b, (blocks + 2) * c, style.ink);
     limb(ctx, a, b, blocks * c, color);
   };
   [0, 1].forEach((i) => {
-    cut(k.hip, k.kn[i], 4, LEGS);
-    cut(k.kn[i], k.fo[i], 4, LEGS);
-    cut(k.fo[i], [k.fo[i][0] + 24 * face.side, k.fo[i][1]], 3, style.accent);
+    cut(k.hip, k.kn[i], 4, legs);
+    cut(k.kn[i], k.fo[i], 4, legs);
+    cut(k.fo[i], [k.fo[i][0] + 24 * face.side, k.fo[i][1]], 3, scarf);
   });
   const arm = (i) => {
-    cut(k.sho, k.el[i], 4, CLOTH);
-    cut(k.el[i], k.ha[i], 3, SKIN);
+    cut(k.sho, k.el[i], 4, cloth);
+    cut(k.el[i], k.ha[i], 3, skin);
   };
   const front = face.side > 0 ? 1 : 0;
   arm(1 - front);
-  cut([k.hip[0], k.hip[1] - 14], [k.sho[0], k.sho[1] + 14], 10, CLOTH);
+  cut([k.hip[0], k.hip[1] - 14], [k.sho[0], k.sho[1] + 14], 10, cloth);
   arm(front);
   const [x, y] = k.head.map((v) => Math.round(v / c));
   const disc = (r, color, from = -r) => {
@@ -216,9 +233,9 @@ function sprite(ctx, style, k, face) {
   };
   const r = Math.round(k.r / c);
   disc(r + 1, style.ink);
-  disc(r, SKIN);
-  blocks(ctx, c, HAIR, hair(r, face.side), x, y);
-  cut([k.neck[0] - 30, k.neck[1] + 8], [k.neck[0] + 30, k.neck[1] + 8], 2, style.accent);
+  disc(r, skin);
+  blocks(ctx, c, wear.hair, hair(r, face.side), x, y);
+  cut([k.neck[0] - 30, k.neck[1] + 8], [k.neck[0] + 30, k.neck[1] + 8], 2, scarf);
   blocks(ctx, c, style.ink, features(face), x + face.side, y);
   if (face.talk > 0.35) blocks(ctx, c, style.accent, [[-1, 4, 2, 1]], x + face.side, y);
 }

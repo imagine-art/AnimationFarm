@@ -1,6 +1,7 @@
 // Job: read lines aloud.
 // voices()  Out: [{ kind, id, name }]
-// speak     In: { lines, voice: { kind: 'builtin' | 'local', id }, onProgress(0..1), signal }
+// speak     In: { lines, voice: { kind: 'builtin' | 'local', id, partner? }, owners?, onProgress(0..1), signal }
+//           In a conversation the partner is a second voice. It reads the lines whose owner is 1
 //           Out: one clip for each line: { audio: AudioBuffer, words: [{ text, start, end }], mouth?: [{ start, end, open }] },
 //           times from the start of the clip
 //           Fails with the code VOICE_FAILED or VOICEBOX_CLOSED
@@ -42,40 +43,48 @@ export async function canSpeak() {
 }
 
 const spoken = new Map(); // finished lines from the last script, so an unchanged line is never read twice
-export async function speak({ lines, voice, onProgress = () => {}, signal }) {
+export async function speak({ lines, owners, voice, onProgress = () => {}, signal }) {
   try {
-    return await readAll({ lines, voice, onProgress, signal });
+    return await readAll({ lines, owners, voice, onProgress, signal });
   } catch (error) {
     signal?.throwIfAborted();
     error.code ||= 'VOICE_FAILED'; // the browser's own errors can have the code 0
     throw error;
   }
 }
-async function readAll({ lines, voice, onProgress, signal }) {
+async function readAll({ lines, voice, owners = [], onProgress, signal }) {
   signal?.throwIfAborted();
-  const keys = lines.map((text) => `${voice.kind}/${voice.id}/${text}`);
+  const voiceOf = lines.map((_, i) => (owners[i] && voice.partner) || voice);
+  const keys = lines.map((text, i) => `${voiceOf[i].kind}/${voiceOf[i].id}/${text}`);
   for (const key of spoken.keys()) if (!keys.includes(key)) spoken.delete(key);
   const clips = [];
-  const share = voice.kind === 'builtin' && !spoken.size ? 0.5 : 0; // the first time, half of the bar is the download
-  const one =
-    voice.kind === 'local'
-      ? (text) => speakLocal({ text, voice: voice.id, signal })
-      : await (
-          await import('./builtin.js')
-        ).open({ voice: voice.id, fast: (await canSpeak()).fast, onProgress: (k) => onProgress(k * share), signal });
-  for (const [i, text] of lines.entries()) {
-    signal?.throwIfAborted();
-    const key = keys[i];
-    if (!spoken.has(key)) {
-      const clip = hasWords(text) ? trim(await one(text)) : pause();
+  const all = [...new Set(voiceOf)];
+  // the first time, half of the bar is the download
+  const share = all.some(({ kind }) => kind === 'builtin') && !spoken.size ? 0.5 : 0;
+  let done = 0;
+  // One voice after the other, so the engine changes its voice only once.
+  for (const one of all) {
+    const read = await reader({ voice: one, onProgress: (k) => done || onProgress(k * share), signal });
+    for (const [i, text] of lines.entries()) {
+      if (voiceOf[i] !== one) continue;
       signal?.throwIfAborted();
-      spoken.set(key, clip);
+      const key = keys[i];
+      if (!spoken.has(key)) {
+        const clip = hasWords(text) ? trim(await read(text)) : pause();
+        signal?.throwIfAborted();
+        spoken.set(key, clip);
+      }
+      clips[i] = spoken.get(key);
+      onProgress(share + (++done / lines.length) * (1 - share));
     }
-    clips.push(spoken.get(key));
-    onProgress(share + ((i + 1) / lines.length) * (1 - share));
   }
   signal?.throwIfAborted();
   return clips;
+}
+async function reader({ voice, onProgress, signal }) {
+  if (voice.kind === 'local') return (text) => speakLocal({ text, voice: voice.id, signal });
+  const { open } = await import('./builtin.js');
+  return open({ voice: voice.id, fast: (await canSpeak()).fast, onProgress, signal });
 }
 // A line of dots or signs has nothing to say, so it is a short silence.
 const hasWords = (text) => /[\p{L}\p{N}]/u.test(text);

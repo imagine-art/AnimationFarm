@@ -26,6 +26,7 @@ export function startBox({ onMake, onChange, audio }) {
   let board;
   let clips; // only with the person's own audio
   let recording; // just the line lengths after a refresh, never the audio
+  let talk = false; // true when two people in the script talk to each other
   let better; // pictures that the connected AI chose. They are put in once, so a later swap by the person stays
   let timer;
 
@@ -33,18 +34,22 @@ export function startBox({ onMake, onChange, audio }) {
   function refresh() {
     clearTimeout(timer);
     const typed = field.value.trim();
-    const made = reel.makeBoard(typed || BLANK, board, audio(), recording);
+    const made = reel.makeBoard(typed || BLANK, board, audio(), recording, talk);
     ({ board, clips } = made);
     if (better && reel.usePictures(board, better)) better = null;
-    const counted = typed && (asIs || !reel.isIdea({ words: typed })) ? count(typed, made.seconds) : '';
-    if (made.seconds > LIMIT && counted !== $('#count').textContent) $('#heard').textContent = counted;
+    const counted = typed && (asIs || !reel.isIdea({ words: typed })) ? count(typed, made) : '';
+    if ((made.seconds > LIMIT || made.dropped) && counted !== $('#count').textContent)
+      $('#heard').textContent = counted;
     $('#count').textContent = counted;
     $('#clear').hidden = !typed;
     onChange();
   }
-  function count(typed, seconds) {
+  function count(typed, { seconds, dropped }) {
+    if (dropped)
+      return `A conversation can have 40 lines. The last ${dropped === 1 ? 'one is' : `${dropped} are`} left out.`;
     if (seconds > LIMIT) return `This is about ${Math.round(seconds / 60)} minutes. The reel will stop at 3 minutes.`;
-    const words = typed.split(/\s+/).length;
+    const said = board.speakers ? board.scenes.map((scene) => scene.line).join(' ') : typed;
+    const words = said.split(/\s+/).length;
     return `${words} ${words === 1 ? 'word' : 'words'}, about ${Math.round(seconds)} seconds`;
   }
   function setScript(text, lengths) {
@@ -66,6 +71,7 @@ export function startBox({ onMake, onChange, audio }) {
     timer = setTimeout(refresh, 250);
   });
   $('#clear').addEventListener('click', () => {
+    talk = false;
     setScript('');
     field.focus();
   });
@@ -93,6 +99,7 @@ export function startBox({ onMake, onChange, audio }) {
     async startFrom(hash) {
       const start = await reel.openLink(hash);
       if (!start) return false;
+      talk = Boolean(start.board.speakers);
       setScript(start.script);
       pick(start.look);
       return start;
@@ -103,6 +110,14 @@ export function startBox({ onMake, onChange, audio }) {
     },
     begin() {
       refresh();
+    },
+    get talk() {
+      return talk;
+    },
+    set talk(on) {
+      talk = on;
+      refresh();
+      document.dispatchEvent(new Event('draftchange'));
     },
     // Back to this screen, with everything kept.
     open() {
@@ -142,11 +157,12 @@ export function startBox({ onMake, onChange, audio }) {
     draft(preview) {
       if (preview.scenes.length >= board.scenes.length) return preview;
       const scenes = [...preview.scenes, ...board.scenes.slice(preview.scenes.length)];
-      return reel.makeBoard(field.value.trim() || BLANK, { ...preview, scenes }, audio()).board;
+      return reel.makeBoard(field.value.trim() || BLANK, { ...preview, scenes }, audio(), null, talk).board;
     },
     // A reel that was made keeps its own storyboard. The box continues from it, so swapped pictures stay.
     set board(next) {
       board = next;
+      talk = Boolean(next.speakers);
     },
   };
 }

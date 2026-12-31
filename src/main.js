@@ -12,6 +12,7 @@ import { $, show } from './ui/page.js';
 import { startResult } from './ui/result.js';
 import { startShell } from './ui/shell.js';
 import { startSource } from './ui/source.js';
+import { startSpeakers } from './ui/speakers.js';
 import { startVoice } from './ui/voice.js';
 import { startWriter } from './ui/writer.js';
 
@@ -22,22 +23,25 @@ const isLink = () => location.hash.startsWith('#r=');
 const isStart = () => location.hash.startsWith('#m='); // from Create video in the directory
 if (isLink()) show('making'); // so that the empty box does not flash before a shared reel
 
+let speakers;
 let ask; // starts last, because it asks all the others
 const box = startBox({
   onMake: create,
-  onChange: () => (voice.explain(), ask?.refresh()),
+  onChange: () => (voice.explain(), speakers?.refresh(), ask?.refresh()),
   audio: () => voice.chosen?.audio,
 });
 const music = startMusic({ look: () => box.look ?? LOOKS[0].id });
 let creation = 0;
 const voice = startVoice({
   script: () => box.script,
+  talking: () => Boolean(box.board?.speakers),
   onChange: box.refresh,
   beforeRecord() {
     creation++; // a pending Create must not interrupt a new recording
     music.stop();
   },
 });
+speakers = startSpeakers({ box, voice });
 const writer = startWriter({ box, voice, music, onReady: create }); // before anything waits, because it empties the address bar after OpenRouter
 const video = startAiVideo({ box, style: () => style, onReady: create });
 const captions = startCaptions();

@@ -1,11 +1,11 @@
 // The head of the Cartoon character without the face: a wide head, a fringe, and a bun with a pencil through it.
 import { COLOURS, both, line } from './cartoon-ink.js';
 
-const { ink, hair, hairLight, skin, yellow, white, blush } = COLOURS;
+const { ink, yellow, white, blush } = COLOURS; // the same for everybody
 const D = Math.PI / 180;
 
-export function drawHead(ctx, t, emotion, hop) {
-  bun(ctx, t, emotion, hop);
+export function drawHead(ctx, { hair, hairLight, skin, curly }, t, emotion, hop) {
+  if (!curly) bun(ctx, { hair, hairLight }, t, emotion, hop);
   ctx.beginPath(); // ear
   ctx.ellipse(-131, -60, 21, 25, 0, 0, Math.PI * 2);
   both(ctx, skin);
@@ -21,6 +21,7 @@ export function drawHead(ctx, t, emotion, hop) {
   ctx.bezierCurveTo(-124, -12, -74, 8, 0, 6);
   ctx.closePath();
   both(ctx, skin);
+  if (curly) return curls(ctx, { hair, hairLight }, t);
   // the fringe sweeps back from the parting, down to one side
   ctx.beginPath();
   ctx.moveTo(-124, -76);
@@ -40,8 +41,43 @@ export function drawHead(ctx, t, emotion, hop) {
   line(ctx, hairLight, 11);
 }
 
+// Short curls, from one ear over the top to the other. They bounce a little.
+const CURLS = [
+  [-124, -92, 30],
+  [-122, -140, 36],
+  [-94, -184, 40],
+  [-46, -212, 43],
+  [8, -218, 44],
+  [60, -208, 42],
+  [102, -178, 37],
+  [124, -136, 30],
+];
+const LOCKS = [
+  [-84, -160, 30],
+  [-34, -172, 34],
+  [20, -176, 34],
+  [70, -164, 28],
+];
+function curls(ctx, { hair, hairLight }, t) {
+  const all = (more, colour) => {
+    ctx.fillStyle = colour;
+    for (const [i, [x, y, r]] of [...CURLS, ...LOCKS].entries()) {
+      ctx.beginPath();
+      ctx.arc(x, y + Math.sin(t * 2.2 + i) * 1.5, r + more, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  };
+  all(8, ink); // the outline goes round all of them together
+  all(0, hair);
+  for (const [x, y, r] of [CURLS[2], CURLS[3], CURLS[5], LOCKS[1]]) {
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.55, 3.5, 5.4);
+    line(ctx, hairLight, 9);
+  }
+}
+
 // The bun and the pencil. They swing a little after the head, and jump when she is surprised.
-function bun(ctx, t, emotion, hop) {
+function bun(ctx, { hair, hairLight }, t, emotion, hop) {
   ctx.save();
   ctx.translate(-16, -212);
   ctx.rotate((Math.sin(t * 1.9 - 0.7) * 2.5 - hop * 0.06) * D);

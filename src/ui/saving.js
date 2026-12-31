@@ -176,7 +176,7 @@ function startFiles(what) {
   bind('#cover', 'Cover image', 'png', () => new Promise((done) => $('#reel').toBlob(done)));
   bind('#subtitles', 'Captions', 'srt', (board) => new Blob([reel.subtitles(board)], { type: 'application/x-subrip' }));
   bind('#script-txt', 'Script', 'txt', (board) => {
-    const text = board.scenes.map((scene) => scene.line).join('\n');
+    const text = board.scenes.map((scene) => reel.saidIn(board, scene)).join('\n');
     return new Blob([text], { type: 'text/plain;charset=utf-8' });
   });
   bind('#narration', 'Voice track', 'wav', reel.narration);

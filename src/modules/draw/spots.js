@@ -34,3 +34,9 @@ export function ageOf(scene, slot, local) {
   const at = scene.props[slot].start ?? 0.25 + slot * 0.35;
   return (local - at) * Math.max(1, 1.25 / Math.max(0.2, scene.dur - at));
 }
+// The scene before this one, when the same person is in it. In a conversation somebody else may have been there, and
+// then nobody walks over from that place.
+export function beforeOf({ scenes }, i) {
+  const before = scenes[i - 1];
+  return before && before.speaker === scenes[i].speaker ? before : undefined;
+}

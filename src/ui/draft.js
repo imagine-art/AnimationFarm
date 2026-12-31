@@ -15,7 +15,7 @@ export async function startDraft({ box, music, voice, captions, resume }) {
     music.restore(work.mood);
     if (work.captions !== undefined) captions.restore(work.captions);
     $('#endline').checked = work.endLine;
-    voice.restore(work.recording || work.voice === 'own' ? '' : work.voice);
+    voice.restore(work.recording || work.voice === 'own' ? '' : work.voice, work.partner);
     const files = [
       work.pictures && 'pictures',
       (work.voice === 'own' || work.recording) && 'narration',
@@ -48,6 +48,8 @@ export async function startDraft({ box, music, voice, captions, resume }) {
       look: box.look,
       mood: music.mood,
       voice: voice.picked,
+      partner: voice.partner,
+      talk: board.speakers ? true : undefined,
       from: box.from,
       asIs: box.asIs,
       captions: captions.picked,

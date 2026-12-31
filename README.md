@@ -98,6 +98,19 @@ After refreshing the same tab, enter a key from the original ImagineArt account 
 
 The six animated styles use simple looks of our own in the app, so they come close to a creator's style but don't match it yet. The files on the page of a category go much further.
 
+### Let two people talk
+
+Write a name and a colon in front of what somebody says, with each turn on a new line.
+
+```text
+Anna: Why do cats purr?
+Ben: Nobody is quite sure!
+```
+
+Switch on **Let Anna and Ben talk to each other** under the script. Each of them gets a character on their own side of the picture and a voice, which you choose beside their names. Nobody reads the names aloud, and the captions leave them out. A line without a name goes on with whoever spoke last. This works in all seven looks. With your own recording, read both parts yourself.
+
+A conversation has two people and up to 40 lines. A link keeps the conversation and leaves out the voices, as always.
+
 ### Everything to make it yourself
 
 Every category has a working folder. Open it on the page, file by file, or press **Get the files** for the ZIP. In it are the code that draws the style, a recipe with numbers, skills for AI agents and an example that runs. `README.md` has the few commands from there to a finished vertical video.
@@ -116,7 +129,7 @@ The editor saves one draft in this browser for 30 days after your last edit. **C
 
 Under **Show captions in the video** you choose how the captions look. Press a ready-made style, such as **Bold yellow** or **One word**, or set each part in the menus, which a phone keeps behind **Customize**: the position, the size, the colour of the spoken word, a box behind the words, what the spoken word does, and ALL CAPS. A link to your reel keeps these choices.
 
-For a video you can caption in another editor, switch off **Show captions in the video** before you save. **Captions** downloads an editable SRT file with the same base name as your video. Wait for any narration to finish so the timing matches. For the words alone, choose **Script TXT** to download one line per scene without timestamps.
+For a video you can caption in another editor, switch off **Show captions in the video** before you save. **Captions** downloads an editable SRT file with the same base name as your video. Wait for any narration to finish so the timing matches. For the words alone, choose **Script TXT** to download one line per scene without timestamps. In a conversation, the names are in this file and in the storyboard, but not in the captions.
 
 **Voice only** saves a 48 kHz WAV with the pauses from your video. It leaves out the music and sound effects. The button appears when a voice or recording is ready.
 

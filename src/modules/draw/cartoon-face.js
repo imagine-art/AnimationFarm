@@ -2,7 +2,7 @@
 // Drawn around the chin: x to the right, y up as it gets smaller.
 import { COLOURS, line } from './cartoon-ink.js';
 
-const { ink, hair, blush, white } = COLOURS;
+const { ink, blush, white } = COLOURS; // the same for everybody
 const EYE = 48; // how far each eye is from the middle
 
 // brow: height, slant (up is worried, down is angry) and arch. mouth: half width, smile, and opening when silent.
@@ -23,7 +23,7 @@ export function blinkAt(t) {
   return Math.min(1, 1.5 * Math.max(shut(0), twice ? shut(0.28) : 0));
 }
 
-export function drawFace(ctx, { emotion, t, talk, gaze: [gx, gy], lids }) {
+export function drawFace(ctx, { hair }, { emotion, t, talk, gaze: [gx, gy], lids }) {
   const name = FACES[emotion] ? emotion : 'neutral';
   const face = FACES[name];
   ctx.save();
@@ -38,7 +38,7 @@ export function drawFace(ctx, { emotion, t, talk, gaze: [gx, gy], lids }) {
     ctx.translate(s * EYE + gx * 4, -80 + gy * 4);
     eye(ctx, name, s, Math.max(blinkAt(t), lids), face.lid, gx, gy);
     ctx.restore();
-    brow(ctx, s, face.brow, Math.min(0, gy) * 4);
+    brow(ctx, hair, s, face.brow, Math.min(0, gy) * 4);
   }
   ctx.strokeStyle = ink;
   ctx.lineWidth = 6;
@@ -105,7 +105,7 @@ function eye(ctx, name, s, shut, [lid, slant] = [0, 0], gx, gy) {
   ctx.stroke();
 }
 
-function brow(ctx, s, [y, slant, arch], lift) {
+function brow(ctx, hair, s, [y, slant, arch], lift) {
   ctx.strokeStyle = hair;
   ctx.lineWidth = 11;
   ctx.beginPath();

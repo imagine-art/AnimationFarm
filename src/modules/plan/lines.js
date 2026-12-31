@@ -45,7 +45,11 @@ export function linesOf(script, legacy = false) {
 
 // Makes a list of lines fit in one storyboard: at most 4,000 letters, and at most 40 lines.
 // Short neighbours are joined, so nothing is lost when there are many short lines.
-export function fitLines(lines) {
+export const fitLines = (lines) => fitTurns({ lines }).lines;
+
+// owners says who speaks each line. Lines of two people are never joined, so a long conversation can lose its end.
+// dropped is how many lines that are.
+export function fitTurns({ lines, owners = [] }) {
   let letters = 0;
   const kept = [];
   for (const line of lines) {
@@ -53,16 +57,21 @@ export function fitLines(lines) {
     letters += line.length;
     kept.push(line);
   }
+  const who = owners.slice(0, kept.length);
   while (kept.length > MOST_LINES) {
-    let best = 0;
+    let best = -1;
     const length = (i) => kept[i].length + kept[i + 1].length;
-    for (let i = 1; i < kept.length - 1; i++) if (length(i) < length(best)) best = i;
+    for (let i = 0; i < kept.length - 1; i++)
+      if (who[i] === who[i + 1] && (best < 0 || length(i) < length(best))) best = i;
+    if (best < 0) break;
     // Don't trade the end of the script for spaces between sentences.
     const space = letters < MOST_LETTERS && !/[。！？]$/u.test(kept[best]) ? ' ' : '';
     letters += space.length;
     kept.splice(best, 2, kept[best] + space + kept[best + 1]);
+    who.splice(best, 1);
   }
-  return kept;
+  const dropped = Math.max(0, kept.length - MOST_LINES);
+  return { lines: kept.slice(0, MOST_LINES), owners: who.slice(0, MOST_LINES), dropped };
 }
 
 // An empty line always ends a sentence. A single line break does when the line was short and the next one starts fresh,

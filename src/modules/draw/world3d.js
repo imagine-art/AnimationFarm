@@ -16,7 +16,7 @@ import { place, skyOf } from './places.js';
 import { inside } from './safe.js';
 import { mouthAt } from './speaking.js';
 import { signs } from './signs.js';
-import { ageOf, frameOf, sideOf, spotsOf } from './spots.js';
+import { ageOf, beforeOf, frameOf, sideOf, spotsOf } from './spots.js';
 
 const W = 1080;
 const H = 1920;
@@ -37,12 +37,15 @@ const once = (name, make) => {
 const read = (src) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(src);
 const open = (name) => loadModel(name, url(name), read);
 
-// Loads the world, and only the character that this script needs.
-export async function load(kind, title) {
-  const name = heroOf(kind, title);
-  const [world, person] = await Promise.all([once('places', build), once(name, () => open(`hero-${name}`))]);
+// Loads the world, and only the characters that this script needs: one, or two in a conversation.
+export async function load(kind, title, speakers = 1) {
+  const names = Array.from({ length: speakers }, (_, i) => heroOf(kind, title, i));
+  const [world, ...people] = await Promise.all([
+    once('places', build),
+    ...names.map((name) => once(name, () => open(`hero-${name}`))),
+  ]);
   stage = world;
-  stage.heroes[name] ??= enter(stage, person, kind);
+  names.forEach((name, i) => (stage.heroes[name] ??= enter(stage, people[i], kind)));
 }
 
 async function build() {
@@ -113,7 +116,8 @@ export function draw3d(ctx, board, index, kind, t, shapes, width) {
   const sc = board.scenes[index];
   const local = Math.max(0, t - sc.start);
   // Clay holds each pose for a few frames, so the last picture can be used again.
-  const previous = index ? placeOf(board.scenes[index - 1]) : null;
+  const before = beforeOf(board, index);
+  const previous = before ? placeOf(before) : null;
   const key = JSON.stringify([kind, board.title, index, t, width, sc, previous]);
   if (key === s.last) return ctx.drawImage(s.canvas, 0, 0, W, H);
   s.last = key;
@@ -171,7 +175,7 @@ export function draw3d(ctx, board, index, kind, t, shapes, width) {
 function person(board, index, kind, t, shot, spots, { from, to, travel }) {
   const sc = board.scenes[index];
   const local = Math.max(0, t - sc.start);
-  const name = heroOf(kind, board.title);
+  const name = heroOf(kind, board.title, sc.speaker);
   for (const [other, h] of Object.entries(stage.heroes)) h.holder.visible = other === name;
   const hero = stage.heroes[name];
   const { pose, emotion } = sc.actors[0] ?? {};

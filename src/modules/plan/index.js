@@ -1,7 +1,10 @@
 // Job: turn a script into scenes, with word matching only. No AI and no network.
 // planScenes      In: { script, vocabulary: { coffee: ['drink', ...] } }, or { lines, vocabulary } when it is already cut
 //                 Out: { version, title, scenes: [{ line, setting, actors, props }] }   no timing yet
-// linesOf, fitLines        a script to lines, and lines to at most 40
+//                 With speakers: ['Anna', 'Ben'] and owners: [0, 1, ...] for the lines, the storyboard has the same speakers
+//                 and each scene a speaker, 0 or 1. The first one stands on the left and the other one on the right
+// linesOf, fitLines        a script to lines, and lines to at most 40. fitTurns does the same for a conversation
+// speakersOf, conversationOf   the two people in a script, and who says which line. See speakers.js
 // putPicture, carryPictures   changing a picture, and keeping it when other words change
 // checkBoard               makes sure that a storyboard from outside is safe to draw
 import { choosePictures } from './choose.js';
@@ -9,6 +12,8 @@ import { fitLines, linesOf } from './lines.js';
 import { arrange, sideFor } from './pictures-in-scene.js';
 export { checkBoard, LIMITS } from './check.js';
 export { fitLines, linesOf };
+export { fitTurns } from './lines.js';
+export { conversationOf, saidIn, speakersOf } from './speakers.js';
 export { carryPictures, cuePictures, putPicture } from './pictures-in-scene.js';
 
 const POS = /\b(win|won|great|best|love|happy|finally|success|easy|better|works|free|grow|smart)\b/i,
@@ -37,15 +42,19 @@ function gesture(line, i, last, props, emotion) {
   return ['point', 'present', 'think'][i % 3];
 }
 
-export function planScenes({ script, lines = fitLines(linesOf(script).slice(0, 40)), vocabulary }) {
+const SEATS = ['left', 'right']; // of the two people in a conversation
+
+export function planScenes({ script, lines = fitLines(linesOf(script).slice(0, 40)), speakers, owners, vocabulary }) {
   return {
     version: 1,
     title: lines[0].slice(0, 60),
+    ...(speakers && { speakers }),
     scenes: lines.map((line, i) => {
       const hits = choosePictures({ line, vocabulary });
       const last = i === lines.length - 1;
       const emotion = reaction(line, last);
-      const { at, props } = arrange({ icons: hits.map((hit) => hit.icon), index: i, at: sideFor(i + lines[0].length) });
+      const side = speakers ? SEATS[owners[i]] : sideFor(i + lines[0].length);
+      const { at, props } = arrange({ icons: hits.map((hit) => hit.icon), index: i, at: side });
       const pose = gesture(line, i, last, props, emotion);
       const setting = /\b(night|sleep|dark|moon|moonlight|star|stars)\b/i.test(line)
         ? 'night'
@@ -56,6 +65,7 @@ export function planScenes({ script, lines = fitLines(linesOf(script).slice(0, 4
             : 'outside';
       return {
         line,
+        ...(speakers && { speaker: owners[i] }),
         setting,
         actors: [{ id: 'hero', pose, emotion, at }],
         props: props.map((p, n) => ({ ...p, word: hits[n].word })),
