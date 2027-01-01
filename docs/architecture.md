@@ -10,7 +10,7 @@ This page is the plan. These parts exist today:
 - the site: a homepage with a search, the lists, a page for each category and each creator, and the editor behind **Create video**
 - [the three places to make a video](#on-one-computer): online, on one computer, or both
 
-`measure`, `group`, `describe` and lookup are not built yet. Fetching isn't either, so new creators and their numbers are added by hand.
+`group` and `describe` are built (src/modules/catalog). `measure` and lookup are not yet, and fetching isn't either, so new creators and their numbers are added by hand.
 
 ## The whole machine
 
