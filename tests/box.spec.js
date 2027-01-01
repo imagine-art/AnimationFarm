@@ -56,6 +56,7 @@ test('screen 3 uses the exact words', async ({ page }) => {
     'Stickman',
     'Chalkboard',
     'Pixel art',
+    'Woodcut',
   ]);
   await expect(page.getByLabel('Show "Made free with AnimationFarm" at the end')).toBeChecked();
   await expect(page.locator('.right h2')).toHaveText('Want to change a picture?');

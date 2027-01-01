@@ -1,10 +1,10 @@
 // Use the development server for access to the drawing API, without adding any test hooks to the app.
-// After reviewing a deliberate change, renew the four strips with RENEW_FRAMES=1 npm run test:browser -- tests/frames.spec.js
+// After reviewing a deliberate change, renew the strips with RENEW_FRAMES=1 npm run test:browser -- tests/frames.spec.js
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { createServer } from 'vite';
 
-const FLAT = ['stickman', 'chalk', 'pixel', 'cartoon', 'paper'];
+const FLAT = ['stickman', 'chalk', 'pixel', 'cartoon', 'paper', 'woodcut'];
 const LOOKS = [...FLAT, 'toy', 'clay'];
 let server;
 test.describe.configure({ mode: 'default' });

@@ -161,7 +161,7 @@ plain.describe('drawing', () => {
     await page.goto(server.resolvedUrls.local[0] + 'looks-sheet.html');
     const rows = await page.evaluate(async () => {
       const { makeBoard, prepare, drawFrame, drawFilm } = await import('/src/conductor.js');
-      const LOOKS = ['stickman', 'chalk', 'pixel', 'cartoon', 'paper', 'toy', 'clay'];
+      const LOOKS = ['stickman', 'chalk', 'pixel', 'cartoon', 'paper', 'woodcut', 'toy', 'clay'];
       const { board } = makeBoard('Internationally acknowledged characteristics misunderstanding responsibilities.');
       await Promise.all(
         ['90px "Patrick Hand"', '800 90px Gabarito', '70px Silkscreen'].map((f) => document.fonts.load(f)),
@@ -209,7 +209,7 @@ plain.describe('drawing', () => {
       }
       return out;
     });
-    expect(rows).toHaveLength(40);
+    expect(rows).toHaveLength(45);
     for (const { look, position, effect, words, credit } of rows) {
       const name = `${look}, ${effect} at the ${position}`;
       expect(words.left, name).toBeGreaterThanOrEqual(60);

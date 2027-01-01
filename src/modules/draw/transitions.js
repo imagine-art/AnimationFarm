@@ -15,10 +15,20 @@ const EFFECTS = {
   paper: [PaperTear],
   cartoon: [WhipPan, ComicPanels],
   stickman: [SketchDissolve],
+  woodcut: [SketchDissolve],
   chalk: [BrushWipe], // an eraser
   pixel: [Pixelize],
 };
-export const LENGTH = { toy: 0.4, clay: 0.6, paper: 0.6, cartoon: 0.45, stickman: 0.55, chalk: 0.7, pixel: 0.5 };
+export const LENGTH = {
+  toy: 0.4,
+  clay: 0.6,
+  paper: 0.6,
+  cartoon: 0.45,
+  stickman: 0.55,
+  woodcut: 0.55,
+  chalk: 0.7,
+  pixel: 0.5,
+};
 
 let gl;
 const programs = new Map();

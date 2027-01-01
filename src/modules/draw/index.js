@@ -15,6 +15,7 @@ export { CAPTION_PRESETS, captionChanges, captionStyle } from './caption-style.j
 import { sceneAt } from './scene-at.js';
 import { sketchBg, sketchProp } from './sketch.js';
 import { mouthAt } from './speaking.js';
+import { woodcutBg, woodcutActor, woodcutProp } from './woodcut.js';
 import { drawSticker } from './sticker.js';
 import { LENGTH, transition } from './transitions.js';
 export { sceneAt };
@@ -90,6 +91,19 @@ export const STYLES = {
     prop: ['#FFD84D', '#E8654F', '#7BD389', '#FFFFFF'],
     cap: '#FFFFFF',
     capHot: '#FFD84D',
+  },
+  woodcut: {
+    label: 'Woodcut',
+    font: 'Gabarito',
+    capSize: 84,
+    step: 12,
+    boil: 0,
+    bg: '#F1E4C6',
+    ink: '#30251F',
+    accent: '#A4432D',
+    prop: ['#A4432D', '#30251F'],
+    cap: '#FFF6E3',
+    capHot: '#EAB66D',
   },
   pixel: {
     label: 'Pixel quest',
@@ -231,6 +245,11 @@ function prop(ctx, S, p, t, boil, idx) {
     ctx.rect(x - sc * 15, y - sc * 15, sc * 30 * reveal, sc * 30);
     ctx.clip();
   }
+  if (S === 'woodcut') {
+    woodcutProp(ctx, all, sc);
+    if (reveal < 1) ctx.restore();
+    return;
+  }
   const P = S === 'paper',
     body = (w, c, fill) => {
       for (const l of all) {
@@ -259,6 +278,7 @@ function prop(ctx, S, p, t, boil, idx) {
 
 function setting(ctx, S, sc, t, seed) {
   const { setting: name, props } = sc;
+  if (S === 'woodcut') return woodcutBg(ctx, name, GROUND, props);
   if (S === 'paper') return paperBg(ctx, name, t, props);
   if (S === 'cartoon') return cartoonBg(ctx, name, t, props);
   if (S === 'stickman') return sketchBg(ctx, name, seed, GROUND, props);
@@ -371,6 +391,7 @@ function picture(ctx, board, S, tRaw, i, small) {
         boil,
       };
       if (S === 'chalk') chalkActor(c, actor);
+      else if (S === 'woodcut') woodcutActor(c, actor);
       else figure(c, S, st, actor);
     }
     c.restore();

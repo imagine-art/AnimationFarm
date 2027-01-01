@@ -238,6 +238,7 @@ const TURN = {
   paper: 'tear',
   cartoon: 'slide',
   stickman: 'strip',
+  woodcut: 'strip',
   chalk: 'strip',
   pixel: 'hop',
 };

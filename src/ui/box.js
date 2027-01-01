@@ -11,6 +11,7 @@ const NAMES = {
   stickman: 'Stickman',
   chalk: 'Chalkboard',
   pixel: 'Pixel art',
+  woodcut: 'Woodcut',
 };
 export const LOOKS = Object.keys(NAMES)
   .filter(reel.canDraw)

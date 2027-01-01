@@ -1,7 +1,7 @@
 // Saving: the order of the formats, what happens when it fails, the screen that stays on, a hidden tab, and Share.
 import fs from 'node:fs';
 import { expect } from '@playwright/test';
-import { board, choose, idea, test, useVoice } from './directory.js';
+import { board, choose, copies, idea, test, useVoice } from './directory.js';
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const say = (page) => page.locator('#say');
@@ -29,6 +29,38 @@ const without = (page, ...codecs) =>
         gone.some((name) => config.codec.startsWith(name)) ? { supported: false, config } : real(config);
     }
   }, codecs);
+
+test('layout: Woodcut is available in the category picker and fits the preview', async ({ page }) => {
+  await page.goto(board());
+  await page.waitForFunction(() => window.ready);
+  await choose(page, 'Woodcut');
+  await useVoice(page, '');
+  await idea(page).fill('The dog ran home. The moon is up.');
+  await button(page, 'Create video').click();
+  await expect(button(page, 'Save video')).toBeVisible();
+  expect(await page.locator('#reel').evaluate((canvas) => canvas.getBoundingClientRect().right <= innerWidth)).toBe(
+    true,
+  );
+});
+
+test('a Woodcut reel exports and keeps its look in a shared link', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(board());
+  await page.waitForFunction(() => window.ready);
+  await choose(page, 'Woodcut');
+  await useVoice(page, '');
+  await idea(page).fill('The dog ran home.');
+  await button(page, 'Create video').click();
+  const { bytes } = await save(page);
+  expect(bytes.length).toBeGreaterThan(1024);
+  await button(page, 'Copy a link to this reel').click();
+  await expect(button(page, 'Link copied')).toBeVisible();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  const shared = await context.newPage();
+  await shared.goto(link);
+  await button(shared, 'Make your own').click();
+  await copies(shared, 'Woodcut');
+});
 
 test('without H.264 it saves a WebM file and says so', async ({ page }) => {
   await without(page, 'avc');

@@ -40,3 +40,5 @@ On a phone, open **Export** and scroll down. As soon as the reel has left the sc
 On a Mac with Keyboard Navigation enabled, use Tab and Shift-Tab to reach the controls. Try Left and Right on the step buttons, Home and End to reach the first and last available steps, arrow keys on the looks, Escape in a dialog and Enter to make and save a reel. Keep track of keyboard focus as each step opens.
 
 Turn on Reduce Motion and VoiceOver or TalkBack. Reload. The previews should stay still and the box should open without moving. Check that the reader announces the current step and progress, names each control and lets you read the script, including on a shared link. Restore your settings afterward.
+
+- Choose Woodcut and try “A dog runs home. The moon is up. A small bird sings in the garden.” Check the ink hatching and photo sticker outlines after seeking, then export the reel and open its shared link.

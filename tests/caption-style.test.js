@@ -22,7 +22,7 @@ const every = Object.entries(CAPTION_CHOICES).reduce(
 );
 
 test('without a choice, captions follow the look as before', () => {
-  assert.equal(Object.keys(STYLES).length, 8);
+  assert.equal(Object.keys(STYLES).length, 9);
   for (const [look, style] of Object.entries(STYLES)) {
     const { size, text, hot, outline, box, dim, bottom, marker, grow, single, capitals } = dress(style);
     assert.deepEqual([size, text, hot], [style.capSize, style.cap, style.capHot], look);

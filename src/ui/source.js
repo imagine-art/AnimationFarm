@@ -113,7 +113,12 @@ export function startSource({ box, front, onStyle }) {
     // than the look of a reel that somebody shared.
     async begin() {
       const found = await Promise.resolve(front).catch(() => {});
-      if (found?.categories.some(reel.makerOf)) known = found;
+      if (found?.categories.some(reel.makerOf)) {
+        const woodcut = alone.categories.find(({ id }) => id === 'woodcut');
+        known = found.categories.some((category) => reel.makerOf(category) === 'woodcut')
+          ? found
+          : { ...found, categories: [...found.categories, woodcut] };
+      }
       picker.fill(known);
       loaded = true;
       const item = asked && picker.itemOf(asked);

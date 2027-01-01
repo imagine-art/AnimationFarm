@@ -280,7 +280,7 @@ test('without 3D support the styles that need it are only there as files', async
   await expect(page.locator('#chosen')).toBeHidden(); // the one in the address can't be made here
   await button(page, 'Categories').click();
   const names = page.locator('#picker').getByRole('option').locator('b');
-  await expect(names).toHaveCount(7);
+  await expect(names).toHaveCount(8);
   expect((await names.allTextContents()).sort()).toEqual([
     '3D cartoons', // these three are made by a video tool
     'Anime',
@@ -289,6 +289,7 @@ test('without 3D support the styles that need it are only there as files', async
     'Paper cutouts',
     'Pixel art',
     'Stickman',
+    'Woodcut',
   ]);
   await expect(page.locator('#picker').getByRole('link', { name: 'Claymation' })).toBeVisible();
   await choose(page, 'Paper');

@@ -4,7 +4,7 @@ import { expect, test as plain } from '@playwright/test';
 import { createServer } from 'vite';
 import { board, choose, idea, outsideOf, test, useVoice, watch } from './directory.js';
 
-const LOOKS = ['toy', 'clay', 'paper', 'cartoon', 'stickman', 'chalk', 'pixel'];
+const LOOKS = ['toy', 'clay', 'paper', 'cartoon', 'stickman', 'chalk', 'pixel', 'woodcut'];
 const svg = (name, inside, size = 'viewBox="0 0 200 100"') => ({
   name,
   mimeType: 'image/svg+xml',

@@ -14,6 +14,7 @@ const rims = (dark, card, wide = 0.07, narrow = 0.042) => ({
 });
 const RIMS = {
   paper: { usual: [[0.05, '#FFF6E3']], light: [[0.05, '#23306B']] },
+  woodcut: rims('#30251F', '#F1E4C6'),
   cartoon: rims('#16151A', '#FFFFFF'),
   stickman: rims('#191919', '#FCF8ED', 0.06, 0.035),
   chalk: { ...rims('#28483C', '#F4F1E6'), usual: [[0.05, '#F4F1E6']] },
