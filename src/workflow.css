@@ -190,6 +190,42 @@ body[data-state='done'] #timeline {
   color: var(--text);
   font-size: 15px;
 }
+#safe-guide {
+  position: absolute;
+  inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  pointer-events: none;
+  border: 2px dashed var(--over);
+  box-shadow:
+    0 0 0 2px var(--on-over),
+    0 0 0 100vmax var(--backdrop);
+}
+#pause:has(#safe-guide:not([hidden])) {
+  position: relative;
+  overflow: hidden;
+}
+#safe-guide[data-warning] {
+  border-color: var(--bad);
+}
+#safe-margins {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 10px 0;
+}
+#safe-margins label {
+  display: grid;
+  gap: 4px;
+}
+#safe-margins input {
+  min-width: 0;
+  width: 100%;
+}
+#safe-warning {
+  grid-column: 1 / -1;
+  margin: 0;
+}
 #caption-style {
   margin: 14px 0 0;
 }

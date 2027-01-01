@@ -1,6 +1,7 @@
 // The player owns the clock. A scrub pauses it so the visible frame can be saved as a cover.
 import * as reel from '../conductor.js';
 import { $, screen } from './page.js';
+import { startSafeArea } from './safe-area.js';
 
 // How many frames each key moves. The slider's own step is too small to see, and its Page Up is a tenth of the reel.
 const FPS = 30;
@@ -19,6 +20,7 @@ export function startTimeline({ player, what, busy, pause, scenes }) {
   const canvas = $('#pause');
   let fresh = true;
   let drawing = false;
+  const safe = startSafeArea(refresh);
 
   function refresh() {
     fresh = true;
@@ -75,9 +77,12 @@ export function startTimeline({ player, what, busy, pause, scenes }) {
     fresh = false;
     drawing = true;
     try {
-      if (film) await reel.drawFilm(pen, board, film, t, { endLine, captions });
-      else reel.drawFrame(pen, board, look, t, { endLine, captions });
+      const bounds = [];
+      const onCaptionBounds = safe.enabled ? (bound) => bounds.push(bound) : undefined;
+      if (film) await reel.drawFilm(pen, board, film, t, { endLine, captions, onCaptionBounds });
+      else reel.drawFrame(pen, board, look, t, { endLine, captions, onCaptionBounds });
       if (!fresh) {
+        safe.inspect(bounds);
         showTime(t, board.duration);
         scenes.mark(reel.sceneAt(board, t));
         cover.disabled = false;

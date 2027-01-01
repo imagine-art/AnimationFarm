@@ -37,6 +37,7 @@
             <p id="transcript" class="offscreen" dir="auto"></p>
             <button id="pause" type="button" aria-label="Pause the reel">
               <canvas id="reel" width="1080" height="1920"></canvas>
+              <span id="safe-guide" aria-hidden="true" hidden></span>
             </button>
             <button id="hide-preview" type="button" aria-label="Hide small preview">×</button>
           </div>
@@ -222,6 +223,18 @@
               </div>
             </div>
           </div>
+          <label class="tick" for="safe-toggle">
+            <span>Show caption safe-area guides (preview only)</span>
+            <input id="safe-toggle" type="checkbox" role="switch" />
+          </label>
+          <fieldset id="safe-margins" hidden>
+            <legend>Keep clear (%)</legend>
+            <label>Top <input id="safe-top" type="number" min="0" max="40" step="5" value="10" /></label>
+            <label>Right <input id="safe-right" type="number" min="0" max="40" step="5" value="15" /></label>
+            <label>Bottom <input id="safe-bottom" type="number" min="0" max="40" step="5" value="20" /></label>
+            <label>Left <input id="safe-left" type="number" min="0" max="40" step="5" value="10" /></label>
+            <p id="safe-warning" role="status"></p>
+          </fieldset>
           <p id="save-hint">Keep this tab open while your video saves as MP4 or WebM.</p>
           <h3>Download separately</h3>
           <div id="downloads">
@@ -336,7 +349,10 @@
           Wait until the app opens. Then open this video there, with your words and the style.
           <details>
             <summary>Does the app address show a different port?</summary>
-            <label>Use the number after localhost: <select id="app-port"></select></label>
+            <label
+              >Use the number after localhost:
+              <select id="app-port"></select
+            ></label>
           </details>
           <a id="open-there" class="mid quiet" href="http://localhost:4321/" target="_blank" rel="noopener"
             >Open this video there</a

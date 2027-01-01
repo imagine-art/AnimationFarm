@@ -210,16 +210,16 @@ const END = 1.5; // seconds that the closing line shows
 function closing(ctx, board, look, t, { endLine, captions }) {
   if (endLine && t >= board.duration - END) drawEndLine(ctx, look, captions);
 }
-export function drawFrame(ctx, board, look, t, { small, endLine, captions } = {}) {
-  draw(ctx, board, look, t, { small, captions });
+export function drawFrame(ctx, board, look, t, { small, endLine, captions, onCaptionBounds } = {}) {
+  draw(ctx, board, look, t, { small, captions, onCaptionBounds });
   closing(ctx, board, look, t, { endLine, captions });
 }
-export async function drawFilm(ctx, board, film, t, { endLine, captions } = {}) {
+export async function drawFilm(ctx, board, film, t, { endLine, captions, onCaptionBounds } = {}) {
   const at = Math.max(
     0,
     film.shots.findLastIndex((s) => t >= s.start),
   );
-  drawOver(ctx, board, await film.frame(at, t - film.shots[at].start), t, { captions });
+  drawOver(ctx, board, await film.frame(at, t - film.shots[at].start), t, { captions, onCaptionBounds });
   closing(ctx, board, 'film', t, { endLine, captions });
 }
 

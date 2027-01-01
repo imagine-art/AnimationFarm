@@ -1,7 +1,8 @@
 // The words on the picture: in the right order in every language, at most two lines, always inside the frame.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { groupOf } from '../src/modules/draw/captions.js';
+import { captionStyle } from '../src/modules/draw/caption-style.js';
+import { captions, groupOf } from '../src/modules/draw/captions.js';
 
 const LETTER = 45; // every letter is this wide, so the sums are easy
 const measure = (text) => [...text].length * LETTER;
@@ -93,4 +94,35 @@ test('a mark at the end of a word follows the language around it', () => {
 });
 test('after the last word the last group stays', () => {
   assert.deepEqual(rows(at('one two three', 99)), ['one two three']);
+});
+
+test('caption bounds follow the placement and report word extents', () => {
+  const style = { font: 'Gabarito', capSize: 88, ink: '#111111', cap: '#FFFFFF', capHot: '#FFD84D' };
+  const ctx = new Proxy(
+    {},
+    {
+      get: (_, name) =>
+        name === 'measureText'
+          ? (text) => ({
+              width: measure(text),
+              actualBoundingBoxLeft: measure(text) / 2,
+              actualBoundingBoxRight: measure(text) / 2,
+              actualBoundingBoxAscent: 60,
+              actualBoundingBoxDescent: 15,
+            })
+          : () => {},
+      set: () => true,
+    },
+  );
+  const inspect = (choice, words = timed('two words')) => {
+    const boxes = [];
+    captions(ctx, 'toy', style, words, 0.1, choice, (box) => boxes.push(box));
+    return boxes;
+  };
+  const top = inspect(undefined);
+  const bottom = inspect(captionStyle({ position: 'bottom' }));
+  assert.equal(top.length, 2);
+  assert.ok(top.every((b) => b.top < 600 && b.left < b.right && b.top < b.bottom));
+  assert.ok(bottom.every((b) => b.top > 1000));
+  assert.deepEqual(inspect(undefined, []), []);
 });

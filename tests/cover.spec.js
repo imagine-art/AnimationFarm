@@ -70,3 +70,30 @@ test('layout: all export controls fit on phones and desktops', async ({ page }) 
     expect(outside, 'export at ' + width).toEqual([]);
   }
 });
+
+test('every browser: caption safe-area guides warn and never appear in downloaded covers', async ({ page }) => {
+  await openExport(page);
+  const slider = page.getByRole('slider', { name: 'Reel position' });
+  await slider.press('Home');
+  await slider.press('PageUp');
+  await expect(page.locator('#cover')).toBeEnabled();
+  const before = await pixels(page);
+  await page.locator('#safe-toggle').check();
+  await expect(page.locator('#safe-guide')).toBeVisible();
+  await expect(page.locator('#pause')).toHaveCSS('position', 'relative');
+  await page.locator('#safe-top').fill('40');
+  await expect(page.locator('#safe-warning')).toContainText('overlap');
+  await expect(page.locator('#cover')).toBeEnabled();
+  expect(await pixels(page)).toBe(before);
+  await page.locator('#safe-top').fill('0');
+  for (const edge of ['left', 'right', 'bottom']) await page.locator('#safe-' + edge).fill('0');
+  await expect(page.locator('#safe-warning')).toContainText('fit');
+  const downloading = page.waitForEvent('download');
+  await page.locator('#cover').click();
+  expect(fs.readFileSync(await (await downloading).path()).equals(Buffer.from(before, 'base64'))).toBe(true);
+  await page.locator('#captions').uncheck();
+  await expect(page.locator('#safe-warning')).toContainText('No captions');
+  await page.locator('#safe-toggle').uncheck();
+  await expect(page.locator('#safe-guide')).toBeHidden();
+  await expect(page.locator('#pause')).toHaveCSS('position', 'static');
+});

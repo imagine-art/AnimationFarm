@@ -113,7 +113,7 @@ export function groupOf({ words, local, measure, space = measure(' ') * 1.2, gro
 const room = (line, grow) => line.width + grow * Math.max(...line.words.map((w) => w.width));
 
 // choice: what the person chose for the captions. See caption-style.js. Without it they follow the look
-export function captions(ctx, S, style, said, local, choice) {
+export function captions(ctx, S, style, said, local, choice, onBounds) {
   if (!said?.length) return;
   const how = dress(style, choice);
   const words = how.capitals ? said.map((w) => ({ ...w, text: w.text.toUpperCase() })) : said;
@@ -146,6 +146,7 @@ export function captions(ctx, S, style, said, local, choice) {
     ctx.fillStyle = how.box;
     ctx.beginPath();
     ctx.roundRect(540 - half, top, 2 * half, end - top, S === 'pixel' ? 0 : 28);
+    onBounds?.({ left: 540 - half, right: 540 + half, top, bottom: end });
     ctx.fill();
   }
   lines.forEach((line, i) => {
@@ -157,7 +158,7 @@ export function captions(ctx, S, style, said, local, choice) {
       const together = word.glued || line.words[n - 1]?.glued;
       if (n && !(together && (word.rtl ? line.words[n - 1].glued : word.glued))) x += space * scale;
       const width = word.width * scale * (word.hot ? bigger(S, how, word, local) : 1);
-      write(ctx, S, how, word, x + width / 2, rows[i], size, local);
+      write(ctx, S, how, word, x + width / 2, rows[i], size, local, onBounds);
       x += width;
     });
   });
@@ -172,7 +173,7 @@ function bigger(S, how, word, local) {
   return 1 + how.grow * done;
 }
 
-function write(ctx, S, how, word, x, y, size, local) {
+function write(ctx, S, how, word, x, y, size, local, onBounds) {
   // the spoken word jumps up a little
   const jump = Math.sin(Math.min(1, Math.max(0, (local - word.start) / 0.22)) * Math.PI);
   let pop = word.hot && S !== 'pixel' && !how.marker ? 1 + 0.1 * jump : 1;
@@ -181,6 +182,28 @@ function write(ctx, S, how, word, x, y, size, local) {
   ctx.direction = word.rtl ? 'rtl' : 'ltr';
   ctx.translate(x, y - size * 0.3);
   ctx.scale(pop, pop);
+  if (onBounds) {
+    const m = ctx.measureText(word.text);
+    const up = m.actualBoundingBoxAscent ?? size,
+      down = m.actualBoundingBoxDescent ?? size * 0.25;
+    const pad = how.outline ? (S === 'pixel' ? 11 : 10) : 0;
+    const marker = word.hot && how.marker;
+    const left = marker
+      ? Math.max(m.actualBoundingBoxLeft ?? 0, m.width / 2 + 16)
+      : (m.actualBoundingBoxLeft ?? m.width / 2) + pad;
+    const right = marker
+      ? Math.max(m.actualBoundingBoxRight ?? 0, m.width / 2 + 16)
+      : (m.actualBoundingBoxRight ?? m.width / 2) + pad;
+    const top = marker ? Math.max(size * 0.78, up + 6) : up + pad;
+    const bottom = marker ? Math.max(size * 0.25, down + 6) : down + pad;
+    const baseline = y - size * 0.3 + size * 0.3 * pop;
+    onBounds({
+      left: x - left * pop,
+      right: x + right * pop,
+      top: baseline - top * pop,
+      bottom: baseline + bottom * pop,
+    });
+  }
   if (word.hot && how.marker) {
     const { actualBoundingBoxAscent: up, actualBoundingBoxDescent: down, width } = ctx.measureText(word.text);
     const top = size * 0.3 - Math.max(size * 0.78, up + 6);

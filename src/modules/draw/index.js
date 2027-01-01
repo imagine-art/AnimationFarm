@@ -421,11 +421,11 @@ export async function prepare(board, looks = []) {
 const choiceOf = (captions) => (captions === true ? undefined : captions);
 
 // Draws a frame of an AI clip, optionally with the storyboard's captions.
-export function drawOver(ctx, board, picture, t, { captions = true } = {}) {
+export function drawOver(ctx, board, picture, t, { captions = true, onCaptionBounds } = {}) {
   if (picture) ctx.drawImage(picture, 0, 0, W, H);
   if (!captions) return;
   const scene = board.scenes[sceneAt(board, t)];
-  drawCaptions(ctx, 'film', STYLES.film, scene.words, t - scene.start, choiceOf(captions));
+  drawCaptions(ctx, 'film', STYLES.film, scene.words, t - scene.start, choiceOf(captions), onCaptionBounds);
 }
 
 // One quiet line under the picture. The conductor draws it over the last moments of a reel, in any look.
@@ -456,7 +456,7 @@ const page = () => Object.assign(document.createElement('canvas'), { width: W, h
 const lastFrame = { key: null, board: null };
 let nextFrame;
 // Thumbnails skip transitions and captions. Full-size frames can omit captions independently.
-export function draw(ctx, board, S, t, { small = false, captions = true } = {}) {
+export function draw(ctx, board, S, t, { small = false, captions = true, onCaptionBounds } = {}) {
   const i = sceneAt(board, t);
   const scene = board.scenes[i];
   const k = (t - scene.start) / LENGTH[S];
@@ -475,5 +475,6 @@ export function draw(ctx, board, S, t, { small = false, captions = true } = {}) 
     ctx.drawImage(nextFrame, 0, 0, W, H);
     transition(ctx, lastFrame.canvas, nextFrame, S, i, clamp(k));
   }
-  if (!small && captions) drawCaptions(ctx, S, STYLES[S], scene.words, t - scene.start, choiceOf(captions));
+  if (!small && captions)
+    drawCaptions(ctx, S, STYLES[S], scene.words, t - scene.start, choiceOf(captions), onCaptionBounds);
 }
