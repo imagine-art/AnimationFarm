@@ -11,6 +11,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
+import { pipeline } from 'node:stream';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createWriter } from './writer.mjs';
@@ -141,23 +142,44 @@ export function createServer({ folder, ...tools }) {
   return http.createServer(async (req, res) => {
     if ((await help(req, res)) !== false) return;
     const [pathname] = req.url.split('?');
-    if (req.method !== 'GET') return json(res, 405, { error: 'not allowed' });
-    let file;
+    if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { error: 'not allowed' });
+    let file, size;
     try {
       file = path.join(folder, decodeURIComponent(pathname), pathname.endsWith('/') ? 'index.html' : '');
-      if (!file.startsWith(folder + path.sep) || !fs.statSync(file).isFile()) throw new Error('not found');
+      const stat = fs.statSync(file);
+      if (!file.startsWith(folder + path.sep) || !stat.isFile()) throw new Error('not found');
+      size = stat.size;
     } catch (error) {
       const bad = error instanceof URIError;
       return json(res, bad ? 400 : 404, { error: bad ? 'bad address' : 'not found' });
     }
     const type = TYPES[path.extname(file)] || 'application/octet-stream';
-    const body = fs.readFileSync(file);
+    // The file is streamed, never read whole: a reel can be past the 2 GiB one buffer holds.
+    const stream = (start, end, headers) => {
+      res.writeHead(headers['Content-Range'] ? 206 : 200, {
+        ...HEADERS,
+        'Content-Type': type,
+        'Accept-Ranges': 'bytes',
+        ...headers,
+      });
+      if (req.method === 'HEAD') return res.end();
+      pipeline(fs.createReadStream(file, { start, end }), res, (error) => {
+        if (error && error.code !== 'ERR_STREAM_PREMATURE_CLOSE') console.error(error.message);
+      });
+    };
     // Safari plays a sound only when it can ask for a part of the file.
     const [, from, to] = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range) ?? [];
-    const last = Math.min(Number(to || Infinity), body.length - 1);
-    if (!from || from > last) return send(res, 200, type, body, { 'Accept-Ranges': 'bytes' });
-    const range = { 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${Number(from)}-${last}/${body.length}` };
-    send(res, 206, type, body.subarray(Number(from), last + 1), range);
+    const start = from === undefined ? 0 : Number(from);
+    const end = Math.min(Number(to || Infinity), size - 1);
+    // A part that is not there still gives the whole file, as it always has (tests/local.test.js).
+    if (from === undefined || start >= size || start > end) {
+      if (size === 0) {
+        res.writeHead(200, { ...HEADERS, 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Content-Length': 0 });
+        return res.end();
+      }
+      return stream(0, size - 1, { 'Content-Length': size });
+    }
+    stream(start, end, { 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': end - start + 1 });
   });
 }
 
